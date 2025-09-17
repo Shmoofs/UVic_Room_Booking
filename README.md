@@ -4,4 +4,5 @@ This file is empty right now, but you will need to update it to explain who is i
 
 | V#   | Name     |
 | ---- | -------- |
-| TODO | Fill out |
+| TODO | Fill out
+| V00987477 | Taryn Taylor |
