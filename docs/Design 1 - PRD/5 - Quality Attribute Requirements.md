@@ -5,7 +5,7 @@ graph LR;
 
   Utility-->Performance;
   Performance-->Responsiveness;
-  Performance-->MultiUserFunctionality;
+  Performance-->Responsiveness2;
 
   Utility-->Security;
   Security-->DataConfidentiality;
@@ -31,7 +31,9 @@ graph LR;
   Accessibility-->UserSupport;
   Accessibility-->ConsistentNavigation;
 
-  Responsiveness["User interactions must complete within 10 seconds"];
+  Responsiveness["An element or page must complete loading within 10 seconds"];
+
+  Responsiveness2["User interactions must produce feedback from the UI within <1 second"];
 
   MultiUserFunctionality["Resolve room booking conflicts within 10 seconds"];
 
@@ -45,7 +47,7 @@ graph LR;
 
   DataIntegrity["No double bookings; accurate room and cancellations"];
 
-  DataConsistency["Handles up to 30 users meeting performance"];
+  DataConsistency["Handles up to 30 users booking rooms cocurrently"];
 
   Uptime["System available 99% of the time"];
 
