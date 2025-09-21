@@ -32,8 +32,7 @@ graph LR;
   Accessibility-->ConsistentNavigation;
 
   Utility-->Testability;
-  Testability-->T1;
-  Testability-->T2;
+  Testability-->ResetBaseline;
 
   
   Responsiveness["(M) (L) An element or page must complete loading within 10 seconds"];
@@ -64,9 +63,7 @@ graph LR;
   
   ConsistentNavigation["(H) (L) Navigation consistent; complete booking in <10 clicks"];
   
-  T1["() () "];
-
-  T2["() () "];
+  ResetBaseline["(H) (L) The system can be reset to a baseline before running each test"];
 
 
 
