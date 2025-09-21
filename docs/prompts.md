@@ -88,3 +88,138 @@ graph LR;
   NewFunctions["New features in 2 person-weeks without major refactor"];
   UserSupport["UI elements have labels and error messages"];
   ConsistentNavigation["Navigation consistent; complete booking in <10 clicks"];
+
+  Date: September 21 2025
+  Mansahaj Singh Popli
+  Request: Based on the image for quality attributes come up with a basic test plan
+  Response: Got it 👍 — here’s a simplified **Test Plan** that matches your PRD and the quality attribute utility tree, without going deep into the tech stack or tools.
+
+---
+
+# Test Plan – UVic Classroom Booking (Cycle I)
+
+## 1. Purpose
+
+This plan describes how we will test the classroom booking tool to ensure it meets both the functional requirements (sign-in, booking, cancellation, role permissions, etc.) and the quality attributes (performance, usability, reliability, security, etc.) outlined in the PRD and utility tree.
+
+---
+
+## 2. Test Approach
+
+We will use a mix of **unit tests**, **system/functional tests**, and **acceptance tests**. Automated tests will cover the main booking flows, while some quality scenarios (like usability and accessibility) will be confirmed through manual walkthroughs.
+
+Coverage target: Most code paths should be tested, and every functional and quality requirement must have at least one corresponding test.
+
+---
+
+## 3. Functional Test Flows
+
+* **Staff role**
+
+  * Sign in with a UVic account
+  * Search for available rooms (filters for building, room, time, etc.)
+  * Make a booking with one click
+  * Cancel a booking and optionally undo it
+  * View booking history
+
+* **Registrar role**
+
+  * Sign in
+  * Add and maintain classrooms, open hours, and capacities
+  * Mark rooms as under maintenance
+  * View statistics (basic analytics chart)
+  * Resolve booking conflicts or abusive accounts
+
+* **Admin role**
+
+  * Sign in
+  * View system audit logs
+  * Check system health/configuration
+
+---
+
+## 4. Quality Attribute Scenarios
+
+* **Performance**
+
+  * Pages and data must load within 10 seconds
+  * User actions must give feedback (e.g., spinner, message) within 1 second
+
+* **Security**
+
+  * Only UVic accounts can log in
+  * Sessions are managed securely
+
+* **Usability**
+
+  * A new staff member should learn to use the system in under 15 minutes
+  * A booking should be completable in under 5 minutes and fewer than 10 clicks
+
+* **Reliability**
+
+  * No double bookings for the same room and time
+  * Up to 30 users can attempt bookings at the same time, with conflicts resolved within 10 seconds
+  * Cancellation and undo work correctly
+
+* **Availability**
+
+  * System should be available at least 99% of the time in the demo environment
+  * Recovery from faults (e.g., container restart) should occur within 30 minutes
+
+* **Maintainability**
+
+  * Code and system are documented
+  * New features should be addable within 2 person-weeks without major redesign
+
+* **Accessibility**
+
+  * All key UI elements have labels and error messages
+  * Navigation is simple; bookings can be completed in under 10 clicks
+
+---
+
+## 5. Acceptance Tests (for demo/marking)
+
+1. **Make a booking (Staff)**
+
+   * Sign in → Search for room → Click reserve → See success message → Booking appears in history
+
+2. **Prevent double booking**
+
+   * Two users attempt the same room/time → One succeeds, one sees a clear failure message
+
+3. **Cancel and undo booking**
+
+   * Staff cancels → Booking removed → Click “Undo” → Booking restored if slot is free
+
+4. **Registrar maintenance and analytics**
+
+   * Registrar marks room unavailable → Staff attempt fails
+   * Registrar views chart of daily bookings
+
+5. **Admin health and audit logs**
+
+   * Admin checks system health page and audit log
+
+---
+
+## 6. Risks to Test
+
+* Race conditions causing double bookings
+* Slow response times under multiple users
+* Incorrect permission handling (e.g., Staff accessing Admin features)
+* Usability problems if booking takes too many steps
+* Accessibility issues for error messages or navigation
+
+---
+
+## 7. Test Execution
+
+* Each user story and quality scenario will be linked to a test case
+* We will run functional tests on every major feature (sign-in, booking, cancellation, role actions)
+* We will conduct manual walkthroughs for usability, accessibility, and fault recovery
+* At the end of Cycle I, acceptance tests will be demonstrated live and documented in the User Manual
+
+---
+
+Would you like me to make this **more concise** for a markdown file in your repo (like `TEST_PLAN.md`), or keep this slightly detailed flow for your design submission?
