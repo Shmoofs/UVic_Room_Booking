@@ -1,0 +1,35 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build: ./backend
+    container_name: backend
+    env_file:
+      - ./backend/.env
+    ports:
+      - "4000:4000"
+    depends_on:
+      - redis
+    # Persist SQLite DB file
+    volumes:
+      - sqlite_data:/data/sqlite
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    environment:
+      - VITE_API_URL=http://localhost:4000
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+
+volumes:
+  sqlite_data:
+  redis_data:
