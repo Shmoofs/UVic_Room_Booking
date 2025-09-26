@@ -1,10 +1,21 @@
-// app/api/slots/route.ts
 import db from '@/lib/db';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
-export async function GET() {
-  const stmt = db.prepare('SELECT * FROM time_slots');
-  const slots = stmt.all();
+export async function GET(req: NextRequest) {
+  const date = req.nextUrl.searchParams.get('date');
 
-  return NextResponse.json({ slots });
+  const appointments = db
+    .prepare('SELECT slot_id FROM appointments WHERE appointment_date = ?')
+    .all(date);
+
+  const bookedIds = appointments.map((a: any) => a.slot_id);
+
+  const slots = db.prepare('SELECT * FROM time_slots').all();
+
+  const merged = slots.map((slot: any) => ({
+    ...slot,
+    is_available: bookedIds.includes(slot.id) ? 0 : 1,
+  }));
+
+  return NextResponse.json({ slots: merged });
 }
