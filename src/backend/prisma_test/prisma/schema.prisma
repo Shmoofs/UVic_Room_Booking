@@ -53,3 +53,12 @@ model Booking {
   updated_at    DateTime @updatedAt
 }
 
+model AuditLog {
+  log_id      Int      @id @default(autoincrement())
+  user        User     @relation(fields: [user_id], references: [user_id])
+  user_id     Int
+  action      String
+  target_type String
+  target_id   Int?
+  created_at  DateTime @default(now())
+}
