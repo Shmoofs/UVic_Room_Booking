@@ -13,11 +13,18 @@ enum Role {
   REGISTAR
 }
 
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
   user_id    Int     @id @default(autoincrement())
   email      String  @unique
   name       String
-  role       Role     @default(USER) // Assign a default role
+  role       Role   
+  booking    Booking[] 
 }
 
 model Rooms {
@@ -27,4 +34,22 @@ model Rooms {
   av_equipment  String
   Location      String
   URL           String
+  booking    Booking[] 
 }
+
+model Booking {
+  booking_id    Int      @id @default(autoincrement())
+  user          User     @relation(fields: [user_id], references: [user_id])
+  user_id       Int
+  room          Room     @relation(fields: [room_id], references: [room_id])
+  room_id       Int
+  booking_date  DateTime
+  start_time    DateTime
+  end_time      DateTime
+  attendees     Int
+  status        BookingStatus  @default(PENDING)  // track if cancelled, confirmed, etc.
+  cancellation_reason String?               // optional reason for cancellation
+  created_at    DateTime @default(now())   // for audit logs
+  updated_at    DateTime @updatedAt
+}
+
