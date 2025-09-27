@@ -1,0 +1,30 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  REGISTAR
+}
+
+model User {
+  user_id    Int     @id @default(autoincrement())
+  email      String  @unique
+  name       String
+  role       Role     @default(USER) // Assign a default role
+}
+
+model Rooms {
+  room_id       Int @id @default(autoincrement())
+  building      String
+  capacity      Int
+  av_equipment  String
+  Location      String
+  URL           String
+}
