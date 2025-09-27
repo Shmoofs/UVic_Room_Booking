@@ -223,3 +223,164 @@ Coverage target: Most code paths should be tested, and every functional and qual
 ---
 
 Would you like me to make this **more concise** for a markdown file in your repo (like `TEST_PLAN.md`), or keep this slightly detailed flow for your design submission?
+
+
+Date: September 20 2025
+Maya Ho Lung
+Prompt: 
+I have this schema prisma file with rooms and users. it also needs to show booking history of a user and assign a role to the user depending on who they are. how do i do that. datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  REGISTAR
+}
+
+model User {
+  user_id    Int     @id @default(autoincrement())
+  email      String  @unique
+  name       String
+  role       Role    
+}
+
+model Rooms {
+  room_id       Int @id @default(autoincrement())
+  building      String
+  capacity      Int
+  av_equipment  String
+  Location      String
+  URL           String
+}
+
+These are the functional requirments All valid users should be able to log in using their university account. See gitlab issue #25 
+
+There must be three user types: See gitlab issue #27 
+
+Staff
+Registrar
+Admin
+
+
+By default, all non-admin users would get a generic account. An admin can promote a specific user to an admin or registrar account. See gitlab issue #28 
+
+Rooms, open hours and capacity of each room should be added to the system by registrar staff members. See gitlab issue #29 
+
+When booking a room, a user should enter an estimate of the number of people they think will be there. This number will be sent to registrar staff to make sure room capacities are maximized. See gitlab issue #30 
+
+Registrar staff should be able to look at user’s analytics for room bookings and cancellations. See gitlab issue #31 
+
+A staff user should be able to cancel a room booking anytime before the booking is up. The user should supply a reason in a textbox. See gitlab issue #32 
+
+A staff user should be able to search for a room using desired filters (building, room, date, time etc.). See gitlab issue #33 
+
+A staff user should be able to view their booking history and apply desired filters (building, room, date, time etc.). See gitlab issue #34 
+
+Any logged in user must must be able to view their past and future bookings. See gitlab issue #35 
+
+Admin must be able to see key operation logs of bookings created, when the booking was created, and who created the booking, keeping an overall audit log of each user. See gitlab issue #36 
+
+Registrar staff should be able to edit room and booking information. See gitlab issue #37 
+
+Reply:
+Perfect — I can help you extend your Prisma schema to handle booking history, user roles, and room management based on your functional requirements. Let’s go step by step.
+
+1️⃣ Update User with role & relations
+
+You already have a Role enum. We need to connect User to Booking so that you can track booking history.
+
+model User {
+  user_id    Int      @id @default(autoincrement())
+  email      String   @unique
+  name       String
+  role       Role
+  bookings   Booking[]   // one-to-many relation to Booking
+}
+
+
+bookings lets you fetch all bookings of a user.
+
+The role field is already defined as Role enum.
+
+2️⃣ Update Rooms with relation to Booking
+model Room {
+  room_id       Int       @id @default(autoincrement())
+  building      String
+  capacity      Int
+  av_equipment  String
+  location      String
+  url           String
+  bookings      Booking[]  // one-to-many relation to Booking
+}
+
+
+Each room can have multiple bookings.
+
+I fixed field names to follow camelCase (location, url) — Prisma best practice.
+
+3️⃣ Add Booking model for history and analytics
+model Booking {
+  booking_id    Int      @id @default(autoincrement())
+  user          User     @relation(fields: [user_id], references: [user_id])
+  user_id       Int
+  room          Room     @relation(fields: [room_id], references: [room_id])
+  room_id       Int
+  booking_date  DateTime
+  start_time    DateTime
+  end_time      DateTime
+  attendees     Int
+  status        BookingStatus  @default(PENDING)  // track if cancelled, confirmed, etc.
+  cancellation_reason String?               // optional reason for cancellation
+  created_at    DateTime @default(now())   // for audit logs
+  updated_at    DateTime @updatedAt
+}
+
+
+user and room relations allow you to query all bookings by user or room.
+
+attendees is the estimated number of people.
+
+status can track PENDING, CONFIRMED, CANCELLED.
+
+cancellation_reason for staff cancellation.
+
+created_at and updated_at for audit logging.
+
+4️⃣ Add enum for booking status
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+5️⃣ Optional: Track who made changes (for admin audit log)
+
+You can create an AuditLog table:
+
+model AuditLog {
+  log_id      Int      @id @default(autoincrement())
+  user        User     @relation(fields: [user_id], references: [user_id])
+  user_id     Int
+  action      String
+  target_type String
+  target_id   Int?
+  created_at  DateTime @default(now())
+}
+
+
+Logs any action: booking created, cancelled, room updated.
+
+target_type could be "Booking" or "Room".
+
+target_id is the affected entity.
+
+This satisfies Admin audit requirement (#36).
+
+
+
