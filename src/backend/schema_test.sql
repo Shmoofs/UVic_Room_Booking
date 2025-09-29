@@ -11,6 +11,7 @@ CREATE TABLE User (
 
 CREATE TABLE Room (
   room_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  name          TEXT NOT NULL,
   building      TEXT NOT NULL,
   capacity      INTEGER NOT NULL,
   av_equipment  TEXT NOT NULL,

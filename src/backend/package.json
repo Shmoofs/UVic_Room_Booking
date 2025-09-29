@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "dependencies": {
+    "@prisma/client": "^6.16.2",
+    "better-sqlite3": "^12.4.1",
+    "csv-parser": "^3.2.0"
+  }
+}
+
