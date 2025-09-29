@@ -1,12 +1,7 @@
-export const isAuthenticated = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  return !!localStorage.getItem('user');
-};
+import { createAuthClient } from "better-auth/react"
+export const authClient = createAuthClient({
+    /** The base URL of the server (optional if you're using the same domain) */
+    baseURL: "http://localhost:3000"
+})
 
-export const signIn = (username: string): void => {
-  localStorage.setItem('user', username);
-};
-
-export const signOut = (): void => {
-  localStorage.removeItem('user');
-};
+export const { signIn, signUp, useSession } = createAuthClient()
