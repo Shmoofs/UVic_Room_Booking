@@ -46,8 +46,8 @@ model Booking {
   attendees           Int
   status              String @default("PENDING")
   cancellation_reason String?
-  created_at          String @default(now())
-  updated_at          String @default(now())
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
 
   user User @relation(fields: [user_id], references: [user_id])
   room Room @relation(fields: [room_id], references: [room_id])
