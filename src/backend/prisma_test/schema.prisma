@@ -1,0 +1,51 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  REGISTAR
+}
+
+model User {
+  user_id Int @id @default(autoincrement())
+  email   String @unique
+  name    String
+  role    Role
+  bookings Booking[]
+}
+
+model Room {
+  room_id      Int @id @default(autoincrement())
+  name         String
+  building     String
+  capacity     Int
+  av_equipment String
+  location     String
+  url          String
+  bookings     Booking[]
+}
+
+model Booking {
+  booking_id          Int @id @default(autoincrement())
+  user_id             Int
+  room_id             Int
+  booking_date        String
+  start_time          String
+  end_time            String
+  attendees           Int
+  status              String @default("PENDING")
+  cancellation_reason String?
+  created_at          String @default(now())
+  updated_at          String @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id])
+  room Room @relation(fields: [room_id], references: [room_id])
+}
+
