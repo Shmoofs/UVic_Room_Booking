@@ -166,21 +166,20 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "/Users/mayaholung/group_4_proj/src/backend/hello-prisma/prisma/schema.prisma",
+    "sourceFilePath": "/Users/mayaholung/group_4_proj/prisma/schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {
     "rootEnvPath": null,
     "schemaEnvPath": "../../../../../.env"
   },
-  "relativePath": "../../prisma",
+  "relativePath": "../../../../../prisma",
   "clientVersion": "6.16.2",
   "engineVersion": "1c57fdcd7e44b29b9313256c76699e91c3ac3c43",
   "datasourceNames": [
     "db"
   ],
   "activeProvider": "sqlite",
-  "postinstall": false,
   "inlineDatasources": {
     "db": {
       "url": {
@@ -189,8 +188,8 @@ const config = {
       }
     }
   },
-  "inlineSchema": "// This is your Prisma schema file,\n// learn more about it in the docs: https://pris.ly/d/prisma-schema\n\ngenerator client {\n  provider = \"prisma-client-js\"\n  output   = \"../generated/prisma\"\n}\n\ndatasource db {\n  provider = \"sqlite\"\n  url      = env(\"DATABASE_URL\")\n}\n\nenum Role {\n  STAFF\n  ADMIN\n  REGISTAR\n}\n\nmodel User {\n  user_id  Int       @id @default(autoincrement())\n  email    String    @unique\n  name     String\n  role     Role\n  bookings Booking[]\n}\n\nmodel Room {\n  room_id      Int       @id @default(autoincrement())\n  name         String\n  building     String\n  capacity     Int\n  av_equipment String\n  location     String\n  url          String\n  bookings     Booking[]\n}\n\nmodel Booking {\n  booking_id          Int      @id @default(autoincrement())\n  user_id             Int\n  room_id             Int\n  booking_date        String\n  start_time          String\n  end_time            String\n  attendees           Int\n  status              String   @default(\"PENDING\")\n  cancellation_reason String?\n  created_at          DateTime @default(now())\n  updated_at          DateTime @updatedAt\n\n  user User @relation(fields: [user_id], references: [user_id])\n  room Room @relation(fields: [room_id], references: [room_id])\n}\n",
-  "inlineSchemaHash": "ba0401694a27508c6228abed5a2e8d6e7bbf96bb45c75b77deace072651f2193",
+  "inlineSchema": "// This is your Prisma schema file,\n// learn more about it in the docs: https://pris.ly/d/prisma-schema\n\ngenerator client {\n  provider = \"prisma-client-js\"\n  output   = \"../src/backend/hello-prisma/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"sqlite\"\n  url      = env(\"DATABASE_URL\")\n}\n\nenum Role {\n  STAFF\n  ADMIN\n  REGISTAR\n}\n\nmodel User {\n  user_id  Int       @id @default(autoincrement())\n  email    String    @unique\n  name     String\n  role     Role\n  bookings Booking[]\n}\n\nmodel Room {\n  room_id      Int       @id @default(autoincrement())\n  name         String\n  building     String\n  capacity     Int\n  av_equipment String\n  location     String\n  url          String\n  bookings     Booking[]\n}\n\nmodel Booking {\n  booking_id          Int      @id @default(autoincrement())\n  user_id             Int\n  room_id             Int\n  booking_date        String\n  start_time          String\n  end_time            String\n  attendees           Int\n  status              String   @default(\"PENDING\")\n  cancellation_reason String?\n  created_at          DateTime @default(now())\n  updated_at          DateTime @updatedAt\n\n  user User @relation(fields: [user_id], references: [user_id])\n  room Room @relation(fields: [room_id], references: [room_id])\n}\n",
+  "inlineSchemaHash": "77c8a7c05b87361834872cae3c571db72d837c580009fbef41e87b7407d663c6",
   "copyEngine": true
 }
 
