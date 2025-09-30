@@ -9,8 +9,16 @@ const prisma = new PrismaClient();
  */
 
 // Create a user (default role is specified in schema = no default so pass role)
+//async function createUser({ email, name, role = "STAFF" }) {
+  //return prisma.user.create({ data: { email, name, role } });
+//}
+
 async function createUser({ email, name, role = "STAFF" }) {
-  return prisma.user.create({ data: { email, name, role } });
+  return prisma.user.upsert({
+    where: { email },
+    update: { name, role },
+    create: { email, name, role },
+  });
 }
 
 // Promote user (admin action)
@@ -188,15 +196,39 @@ async function handleSSOLogin({ email, name }) {
  * Uncomment the operations you want to test.
  */
 async function main() {
-  console.log("==== example: show all rooms ====");
-  const rooms = await prisma.room.findMany();
-  console.log("Rooms:", rooms.length);
+  console.log("==== Seed Verification ====");
+
+  // Rooms check
+  const roomCount = await prisma.room.count();
+  const sampleRooms = await prisma.room.findMany({ take: 3 });
+  console.log(`📌 Rooms in DB: ${roomCount}`);
+  console.log("➡️ Sample rooms:", sampleRooms);
+
+  // Users check
+  const users = await prisma.user.findMany();
+  console.log(`📌 Users in DB: ${users.length}`);
+  console.log("➡️ Users:", users);
+
+  // Bookings check
+  const bookings = await prisma.booking.findMany({
+    include: { user: true, room: true },
+  });
+  console.log(`📌 Bookings in DB: ${bookings.length}`);
+  console.log("➡️ Bookings:", bookings);
+
+  console.log("==== End Verification ====");
+
+
+
+  //console.log("==== example: show all rooms ====");
+  //const rooms = await prisma.room.findMany();
+  //console.log("Rooms:", rooms.length);
 
   // -----------------------
   // create test users (uncomment to run)
   // -----------------------
-  // await createUser({ email: "alice@uvic.ca", name: "Alice" });
-  // await createUser({ email: "bob@uvic.ca", name: "Bob" });
+  await createUser({ email: "alice@uvic.ca", name: "Alice" });
+  await createUser({ email: "bob@uvic.ca", name: "Bob" });
 
   // -----------------------
   // promote user (admin)
