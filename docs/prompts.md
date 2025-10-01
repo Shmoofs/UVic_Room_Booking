@@ -382,5 +382,100 @@ target_id is the affected entity.
 
 This satisfies Admin audit requirement (#36).
 
+---
 
+Based on your code, here are the next steps to integrate your NestJS backend with your Next.js frontend:
+
+## Current State Analysis
+
+**Backend (NestJS):**
+- Basic setup with Better Auth integration
+- Running on port 3000
+- PostgreSQL + Redis configured
+
+**Frontend (Next.js):**
+- Also trying to use port 3000
+- Using SQLite (better-sqlite3) for appointments
+- Better Auth client configured
+- Has booking and slot management routes
+
+## Critical Issues to Address
+
+### 1. **Port Conflict**
+Both backend and frontend are trying to use port 3000. You need to:
+- Run NestJS backend on a different port (e.g., 3001 or 4000)
+- Update frontend's Better Auth `baseURL` to point to backend port
+
+### 2. **Database Architecture Decision**
+You're mixing databases:
+- Backend references PostgreSQL/TypeORM
+- Frontend has SQLite with appointments/time_slots tables
+
+**Decision needed:** Choose one approach:
+- **Option A**: Backend handles all data (recommended) - Move appointment logic to NestJS
+- **Option B**: Keep frontend SQLite - Remove backend DB, use it only for auth
+
+### 3. **Integration Steps (Assuming Option A - Recommended)**
+
+**Step 1: Adjust Ports**
+- Backend: Change `main.ts` to use port 3001
+- Frontend: Update `auth.ts` baseURL to `http://localhost:3001`
+
+**Step 2: Move Database Tables to Backend**
+- Create TypeORM entities for `time_slots` and `appointments`
+- Migrate SQLite data/schema to PostgreSQL
+
+**Step 3: Create Backend API Endpoints**
+Build NestJS controllers/services for:
+- `GET /api/slots?date=YYYY-MM-DD` (replace frontend route.ts)
+- `POST /api/appointments` (replace frontend route.ts)
+- `GET /api/appointments` (for bookings page)
+
+**Step 4: Update Frontend API Calls**
+Replace direct database calls with fetch/axios calls:
+```typescript
+// Instead of db.prepare()...
+const response = await fetch('http://localhost:3001/api/slots?date=...')
+```
+
+**Step 5: Auth Integration**
+- Verify Better Auth middleware works in NestJS
+- Add auth guards to protect endpoints
+- Test session sharing between frontend/backend
+
+**Step 6: Remove Frontend Database**
+- Delete `lib/db.ts`
+- Remove `better-sqlite3` dependency
+- Delete SQLite file
+
+### 4. **Environment Configuration**
+
+Create proper `.env` files:
+- Backend: Database connection, Redis, JWT secrets
+- Frontend: `NEXT_PUBLIC_API_URL=http://localhost:3001`
+
+### 5. **CORS Setup**
+
+Add CORS to your NestJS backend `main.ts`:
+```typescript
+app.enableCors({
+  origin: 'http://localhost:3000',
+  credentials: true
+})
+```
+
+## Recommended Order of Implementation
+
+1. Fix port conflict (5 min)
+2. Set up CORS (5 min)
+3. Create one endpoint in backend (e.g., slots) (30 min)
+4. Test that endpoint from frontend (15 min)
+5. Migrate remaining endpoints (1-2 hours)
+6. Set up TypeORM entities (1 hour)
+7. Implement auth guards (1 hour)
+8. Clean up and test end-to-end (1 hour)
+
+The key is to move all data operations from your Next.js API routes to your NestJS backend, treating the frontend as purely a UI layer that makes HTTP requests to your backend API.
+
+Would you like me to elaborate on any specific step or create code examples for a particular part?
 
