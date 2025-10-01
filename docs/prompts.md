@@ -223,3 +223,259 @@ Coverage target: Most code paths should be tested, and every functional and qual
 ---
 
 Would you like me to make this **more concise** for a markdown file in your repo (like `TEST_PLAN.md`), or keep this slightly detailed flow for your design submission?
+
+
+Date: September 20 2025
+Maya Ho Lung
+Prompt: 
+I have this schema prisma file with rooms and users. it also needs to show booking history of a user and assign a role to the user depending on who they are. how do i do that. datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  REGISTAR
+}
+
+model User {
+  user_id    Int     @id @default(autoincrement())
+  email      String  @unique
+  name       String
+  role       Role    
+}
+
+model Rooms {
+  room_id       Int @id @default(autoincrement())
+  building      String
+  capacity      Int
+  av_equipment  String
+  Location      String
+  URL           String
+}
+
+These are the functional requirments All valid users should be able to log in using their university account. See gitlab issue #25 
+
+There must be three user types: See gitlab issue #27 
+
+Staff
+Registrar
+Admin
+
+
+By default, all non-admin users would get a generic account. An admin can promote a specific user to an admin or registrar account. See gitlab issue #28 
+
+Rooms, open hours and capacity of each room should be added to the system by registrar staff members. See gitlab issue #29 
+
+When booking a room, a user should enter an estimate of the number of people they think will be there. This number will be sent to registrar staff to make sure room capacities are maximized. See gitlab issue #30 
+
+Registrar staff should be able to look at user’s analytics for room bookings and cancellations. See gitlab issue #31 
+
+A staff user should be able to cancel a room booking anytime before the booking is up. The user should supply a reason in a textbox. See gitlab issue #32 
+
+A staff user should be able to search for a room using desired filters (building, room, date, time etc.). See gitlab issue #33 
+
+A staff user should be able to view their booking history and apply desired filters (building, room, date, time etc.). See gitlab issue #34 
+
+Any logged in user must must be able to view their past and future bookings. See gitlab issue #35 
+
+Admin must be able to see key operation logs of bookings created, when the booking was created, and who created the booking, keeping an overall audit log of each user. See gitlab issue #36 
+
+Registrar staff should be able to edit room and booking information. See gitlab issue #37 
+
+Reply:
+Perfect — I can help you extend your Prisma schema to handle booking history, user roles, and room management based on your functional requirements. Let’s go step by step.
+
+1️⃣ Update User with role & relations
+
+You already have a Role enum. We need to connect User to Booking so that you can track booking history.
+
+model User {
+  user_id    Int      @id @default(autoincrement())
+  email      String   @unique
+  name       String
+  role       Role
+  bookings   Booking[]   // one-to-many relation to Booking
+}
+
+
+bookings lets you fetch all bookings of a user.
+
+The role field is already defined as Role enum.
+
+2️⃣ Update Rooms with relation to Booking
+model Room {
+  room_id       Int       @id @default(autoincrement())
+  building      String
+  capacity      Int
+  av_equipment  String
+  location      String
+  url           String
+  bookings      Booking[]  // one-to-many relation to Booking
+}
+
+
+Each room can have multiple bookings.
+
+I fixed field names to follow camelCase (location, url) — Prisma best practice.
+
+3️⃣ Add Booking model for history and analytics
+model Booking {
+  booking_id    Int      @id @default(autoincrement())
+  user          User     @relation(fields: [user_id], references: [user_id])
+  user_id       Int
+  room          Room     @relation(fields: [room_id], references: [room_id])
+  room_id       Int
+  booking_date  DateTime
+  start_time    DateTime
+  end_time      DateTime
+  attendees     Int
+  status        BookingStatus  @default(PENDING)  // track if cancelled, confirmed, etc.
+  cancellation_reason String?               // optional reason for cancellation
+  created_at    DateTime @default(now())   // for audit logs
+  updated_at    DateTime @updatedAt
+}
+
+
+user and room relations allow you to query all bookings by user or room.
+
+attendees is the estimated number of people.
+
+status can track PENDING, CONFIRMED, CANCELLED.
+
+cancellation_reason for staff cancellation.
+
+created_at and updated_at for audit logging.
+
+4️⃣ Add enum for booking status
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+5️⃣ Optional: Track who made changes (for admin audit log)
+
+You can create an AuditLog table:
+
+model AuditLog {
+  log_id      Int      @id @default(autoincrement())
+  user        User     @relation(fields: [user_id], references: [user_id])
+  user_id     Int
+  action      String
+  target_type String
+  target_id   Int?
+  created_at  DateTime @default(now())
+}
+
+
+Logs any action: booking created, cancelled, room updated.
+
+target_type could be "Booking" or "Room".
+
+target_id is the affected entity.
+
+This satisfies Admin audit requirement (#36).
+
+---
+
+Based on your code, here are the next steps to integrate your NestJS backend with your Next.js frontend:
+
+## Current State Analysis
+
+**Backend (NestJS):**
+- Basic setup with Better Auth integration
+- Running on port 3000
+- PostgreSQL + Redis configured
+
+**Frontend (Next.js):**
+- Also trying to use port 3000
+- Using SQLite (better-sqlite3) for appointments
+- Better Auth client configured
+- Has booking and slot management routes
+
+## Critical Issues to Address
+
+### 1. **Port Conflict**
+Both backend and frontend are trying to use port 3000. You need to:
+- Run NestJS backend on a different port (e.g., 3001 or 4000)
+- Update frontend's Better Auth `baseURL` to point to backend port
+
+### 2. **Database Architecture Decision**
+You're mixing databases:
+- Backend references PostgreSQL/TypeORM
+- Frontend has SQLite with appointments/time_slots tables
+
+**Decision needed:** Choose one approach:
+- **Option A**: Backend handles all data (recommended) - Move appointment logic to NestJS
+- **Option B**: Keep frontend SQLite - Remove backend DB, use it only for auth
+
+### 3. **Integration Steps (Assuming Option A - Recommended)**
+
+**Step 1: Adjust Ports**
+- Backend: Change `main.ts` to use port 3001
+- Frontend: Update `auth.ts` baseURL to `http://localhost:3001`
+
+**Step 2: Move Database Tables to Backend**
+- Create TypeORM entities for `time_slots` and `appointments`
+- Migrate SQLite data/schema to PostgreSQL
+
+**Step 3: Create Backend API Endpoints**
+Build NestJS controllers/services for:
+- `GET /api/slots?date=YYYY-MM-DD` (replace frontend route.ts)
+- `POST /api/appointments` (replace frontend route.ts)
+- `GET /api/appointments` (for bookings page)
+
+**Step 4: Update Frontend API Calls**
+Replace direct database calls with fetch/axios calls:
+```typescript
+// Instead of db.prepare()...
+const response = await fetch('http://localhost:3001/api/slots?date=...')
+```
+
+**Step 5: Auth Integration**
+- Verify Better Auth middleware works in NestJS
+- Add auth guards to protect endpoints
+- Test session sharing between frontend/backend
+
+**Step 6: Remove Frontend Database**
+- Delete `lib/db.ts`
+- Remove `better-sqlite3` dependency
+- Delete SQLite file
+
+### 4. **Environment Configuration**
+
+Create proper `.env` files:
+- Backend: Database connection, Redis, JWT secrets
+- Frontend: `NEXT_PUBLIC_API_URL=http://localhost:3001`
+
+### 5. **CORS Setup**
+
+Add CORS to your NestJS backend `main.ts`:
+```typescript
+app.enableCors({
+  origin: 'http://localhost:3000',
+  credentials: true
+})
+```
+
+## Recommended Order of Implementation
+
+1. Fix port conflict (5 min)
+2. Set up CORS (5 min)
+3. Create one endpoint in backend (e.g., slots) (30 min)
+4. Test that endpoint from frontend (15 min)
+5. Migrate remaining endpoints (1-2 hours)
+6. Set up TypeORM entities (1 hour)
+7. Implement auth guards (1 hour)
+8. Clean up and test end-to-end (1 hour)
+
+The key is to move all data operations from your Next.js API routes to your NestJS backend, treating the frontend as purely a UI layer that makes HTTP requests to your backend API.
+
+Would you like me to elaborate on any specific step or create code examples for a particular part?
+
