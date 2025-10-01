@@ -1,0 +1,32 @@
+{
+  "name": "group_4_proj",
+  "version": "1.0.0",
+  "description": "Design 1's deliverables are located in >>> Docs >>> PRD - Design 1.",
+  "main": "index.js",
+  "type": "commonjs",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "seed": "node prisma/seed.js",
+    "testrooms": "node testRooms.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@gitlab.csc.uvic.ca:courses/2025091/SENG350_COSI/teams/group_4_proj.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.16.2",
+    "csv-parser": "^3.2.0",
+    "dotenv": "^17.2.2",
+    "prisma": "^6.16.2"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  }
+}
+
