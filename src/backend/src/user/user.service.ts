@@ -13,7 +13,7 @@ export class UserService {
     return this.prisma.user.findMany();
   }
 
-  create(data: { name: string; email: string; role: Role}) {
+  create(data: { name: string; email: string; role: Role }) {
     return this.prisma.user.create({ data });
   }
 }
