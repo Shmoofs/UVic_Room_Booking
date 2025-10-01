@@ -479,3 +479,48 @@ The key is to move all data operations from your Next.js API routes to your Nest
 
 Would you like me to elaborate on any specific step or create code examples for a particular part?
 
+
+Date: October 1
+Maya Ho Lung
+Prompt: We have a UI in NEXT.js, how can I connect this prisma to that
+Reply: 
+🔗 Step 4. Call these APIs from your UI
+
+In your React components (Next.js frontend):
+
+// Fetch rooms
+async function fetchRooms() {
+  const res = await fetch("/api/rooms");
+  const rooms = await res.json();
+  console.log(rooms);
+}
+
+
+Or for booking:
+
+async function createBooking() {
+  const res = await fetch("/api/bookings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      user_id: 3,
+      room_id: 1,
+      booking_date: "2025-10-12",
+      start_time: "09:00",
+      end_time: "10:30",
+      attendees: 10,
+    }),
+  });
+  const booking = await res.json();
+  console.log("Booking created:", booking);
+}
+
+
+✅ Now your UI can talk to Prisma through API routes.
+
+Prisma runs on the server (inside Next.js API route).
+
+Your React components fetch from those API endpoints.
+
+Roles/permissions can be enforced inside the API routes.
+
