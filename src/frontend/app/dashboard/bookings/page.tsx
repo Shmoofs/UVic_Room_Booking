@@ -1,3 +1,5 @@
+import Search from '@/app/ui/search';
+
 export default function Page() {
-  return <p>This will be the page where people book rooms</p>;
+  return <p> I've tried to implement a search bar for the last hour... </p>;
 }
