@@ -1,9 +1,12 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/backend/hello-prisma/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -18,15 +21,15 @@ enum Role {
 }
 
 model User {
-  user_id  Int       @id @default(autoincrement())
-  email    String    @unique
-  name     String
-  role     Role
+  user_id Int @id @default(autoincrement())
+  email   String @unique
+  name    String
+  role    Role
   bookings Booking[]
 }
 
 model Room {
-  room_id      Int       @id @default(autoincrement())
+  room_id      Int @id @default(autoincrement())
   name         String
   building     String
   capacity     Int
@@ -37,14 +40,14 @@ model Room {
 }
 
 model Booking {
-  booking_id          Int      @id @default(autoincrement())
+  booking_id          Int @id @default(autoincrement())
   user_id             Int
   room_id             Int
   booking_date        String
   start_time          String
   end_time            String
   attendees           Int
-  status              String   @default("PENDING")
+  status              String @default("PENDING")
   cancellation_reason String?
   created_at          DateTime @default(now())
   updated_at          DateTime @updatedAt
@@ -52,3 +55,4 @@ model Booking {
   user User @relation(fields: [user_id], references: [user_id])
   room Room @relation(fields: [room_id], references: [room_id])
 }
+
