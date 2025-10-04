@@ -148,8 +148,9 @@ export default function RoomsPage() {
       <div className="w-80">
         <h2 className="text-2xl font-bold mb-4">Filters</h2>
         <div className="mb-4">
-          <div className="font-semibold mb-1">Times</div>
+          <div className="font-semibold mb-1">Start Date and Time</div>
           <input type="datetime-local" value={startDT} onChange={e => setStartDT(e.target.value)} className="w-full border rounded p-2 mb-2" />
+          <div className="font-semibold mb-1">End Date and Time</div>
           <input type="datetime-local" value={endDT} onChange={e => setEndDT(e.target.value)} className="w-full border rounded p-2" />
         </div>
         <div className="mb-4">
