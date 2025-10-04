@@ -526,7 +526,8 @@ Roles/permissions can be enforced inside the API routes.
 
 Date: Oct 3
 Mansahaj Singh Popli
-Prompt: how to set up better-auth in next js step by step
+Prompt: how to set up better-auth in next js step by step. I am using nest js, sqlite3 and prisma, prisma being used locally
+
 Response: Here is a step-by-step guide to setting up better-auth in a Next.js application using the App Router. This guide assumes you are using Drizzle ORM with a SQLite database.
 
 Step 1: Installation 📦
