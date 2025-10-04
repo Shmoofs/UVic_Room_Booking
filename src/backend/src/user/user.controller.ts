@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 import { Controller, Get, Post, Body } from '@nestjs/common';
 import { UserService } from './user.service';
-import { Role } from 'generated/prisma';
+import { Role } from '@prisma/client';
 
 @Controller('users')
 export class UserController {
