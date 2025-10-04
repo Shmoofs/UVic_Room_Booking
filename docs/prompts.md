@@ -524,3 +524,216 @@ Your React components fetch from those API endpoints.
 
 Roles/permissions can be enforced inside the API routes.
 
+Date: Oct 3
+Mansahaj Singh Popli
+Prompt: how to set up better-auth in next js step by step. I am using nest js, sqlite3 and prisma, prisma being used locally
+
+Response: Here is a step-by-step guide to setting up better-auth in a Next.js application using the App Router. This guide assumes you are using Drizzle ORM with a SQLite database.
+
+Step 1: Installation 📦
+First, you need to install all the necessary packages for better-auth, the Drizzle adapter, and the database driver.
+
+Bash
+
+npm install @chenyfan/better-auth @chenyfan/drizzle-adapter drizzle-orm better-sqlite3
+npm install -D drizzle-kit
+Step 2: Set up the Database Schema 📝
+better-auth requires specific tables in your database to manage users, sessions, and accounts.
+
+Create a schema file at src/lib/db/schema.ts and define the necessary tables for authentication.
+
+TypeScript
+
+// src/lib/db/schema.ts
+import { integer, sqliteTable, text, primaryKey } from "drizzle-orm/sqlite-core";
+
+export const users = sqliteTable("users", {
+  id: text("id").notNull().primaryKey(),
+  name: text("name"),
+  email: text("email").notNull(),
+  emailVerified: integer("emailVerified", { mode: "timestamp_ms" }),
+  image: text("image"),
+});
+
+export const accounts = sqliteTable("accounts", {
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  provider: text("provider").notNull(),
+  providerAccountId: text("providerAccountId").notNull(),
+}, (account) => ({
+  compoundKey: primaryKey(account.provider, account.providerAccountId),
+}));
+
+export const sessions = sqliteTable("sessions", {
+  sessionToken: text("sessionToken").notNull().primaryKey(),
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expires: integer("expires", { mode: "timestamp_ms" }).notNull(),
+});
+Create a Drizzle config file at the root of your project.
+
+TypeScript
+
+// drizzle.config.ts
+import type { Config } from "drizzle-kit";
+
+export default {
+  schema: "./src/lib/db/schema.ts",
+  out: "./drizzle",
+  driver: "better-sqlite",
+  dbCredentials: {
+    url: "sqlite.db", // This will create a local sqlite.db file
+  },
+} satisfies Config;
+Run the migration to create the tables in your database.
+
+Bash
+
+npx drizzle-kit push:sqlite
+Step 3: Configure better-auth ⚙️
+Create a central auth.ts file to hold your authentication configuration.
+
+TypeScript
+
+// auth.ts
+import NextAuth from "@chenyfan/better-auth";
+import { DrizzleAdapter } from "@chenyfan/drizzle-adapter";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import Database from "better-sqlite3";
+import Credentials from "@chenyfan/better-auth/providers/credentials";
+
+const sqlite = new Database("sqlite.db");
+export const db = drizzle(sqlite);
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: DrizzleAdapter(db),
+  providers: [
+    Credentials({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        // NOTE: This is a placeholder.
+        // In a real app, you would verify the credentials against your database.
+        if (credentials.email && credentials.password) {
+          return { id: "1", name: "J Smith", email: "jsmith@example.com" };
+        }
+        return null;
+      },
+    }),
+  ],
+  session: {
+    strategy: "database", // Use database sessions
+  },
+});
+Step 4: Create the API Route Handler 🌐
+This single file will handle all authentication API requests (e.g., sign-in, sign-out).
+
+Create the file src/app/api/auth/[...betterauth]/route.ts:
+
+TypeScript
+
+// src/app/api/auth/[...betterauth]/route.ts
+export { handlers as GET, handlers as POST } from "@/auth";
+Step 5: Add the Session Provider 🎁
+To use the session data in client components, you need to wrap your application in a provider.
+
+Create a component at src/components/AuthProvider.tsx.
+
+TypeScript
+
+// src/components/AuthProvider.tsx
+import { SessionProvider } from "@chenyfan/better-auth/react";
+export default SessionProvider;
+Use this provider in your root layout file.
+
+TypeScript
+
+// src/app/layout.tsx
+import AuthProvider from "@/components/AuthProvider";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
+  );
+}
+Step 6: Protect Routes with Middleware 🛡️
+Create a middleware.ts file at the root of your project to protect pages and redirect unauthenticated users.
+
+TypeScript
+
+// middleware.ts
+export { auth as middleware } from "@/auth";
+
+export const config = {
+  // Protect all routes except the auth API and static files
+  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico).*)"],
+};
+Step 7: Use the Session in Components 💻
+Now you can access the user's session data anywhere in your app.
+
+In a Server Component:
+Use the auth function to get the session.
+
+TypeScript
+
+// src/app/page.tsx
+import { auth, signOut } from "@/auth";
+
+export default async function Home() {
+  const session = await auth();
+
+  if (!session?.user) {
+    return <div>Not signed in</div>;
+  }
+
+  return (
+    <div>
+      <p>Welcome, {session.user.name}!</p>
+      <form
+        action={async () => {
+          "use server";
+          await signOut();
+        }}
+      >
+        <button type="submit">Sign Out</button>
+      </form>
+    </div>
+  );
+}
+In a Client Component:
+Use the useSession hook to get the session and signIn/signOut functions for actions.
+
+TypeScript
+
+// src/components/LoginButtons.tsx
+"use client";
+import { useSession, signIn, signOut } from "@chenyfan/better-auth/react";
+
+export default function LoginButtons() {
+  const { data: session } = useSession();
+
+  if (session) {
+    return (
+      <>
+        Signed in as {session.user?.email} <br />
+        <button onClick={() => signOut()}>Sign out</button>
+      </>
+    );
+  }
+  return (
+    <>
+      Not signed in <br />
+      <button onClick={() => signIn()}>Sign in</button>
+    </>
+  );
+}
