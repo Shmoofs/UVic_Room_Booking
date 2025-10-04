@@ -12,4 +12,8 @@ This includes:
 3. Set needed values in `.env` (DB_TYPE, REDIS_* etc.)
 4. Run `npm run start:dev`
 
+
+## Database
+To seed the database, run:
+`npm run seed`
 ---
