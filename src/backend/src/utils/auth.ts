@@ -1,16 +1,29 @@
 import { betterAuth } from "better-auth";
-import Database from "better-sqlite3";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { PrismaClient } from "@prisma/client";
 import type { Auth } from "better-auth";
 
+const prisma = new PrismaClient();
+
 export const auth: Auth = betterAuth({
-    database: new Database("./sqlite.db"),
+    database: prismaAdapter(prisma, {
+        provider: "sqlite",
+    }),
     emailAndPassword: { 
         enabled: true, 
     }, 
-    // socialProviders: { 
-    //     github: { 
-    //     clientId: process.env.GITHUB_CLIENT_ID as string, 
-    //     clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
-    //     }, 
-    // }, 
+    user: {
+        additionalFields: {
+            role: {
+                type: "string",
+                defaultValue: "STAFF",
+            },
+        },
+    },
+    socialProviders: { 
+        github: { 
+            clientId: process.env.GITHUB_CLIENT_ID as string, 
+            clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
+        }, 
+    },
 });
