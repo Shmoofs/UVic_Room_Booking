@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth";
 import Database from "better-sqlite3";
+import type { Auth } from "better-auth";
 
-export const auth = betterAuth({
+export const auth: Auth = betterAuth({
     database: new Database("./sqlite.db"),
     emailAndPassword: { 
-    enabled: true, 
+        enabled: true, 
     }, 
     // socialProviders: { 
     //     github: { 
@@ -12,4 +13,4 @@ export const auth = betterAuth({
     //     clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
     //     }, 
     // }, 
-})
+});
