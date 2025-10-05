@@ -1,0 +1,22 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: backend2
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+    command: > 
+      sh -c "npm start dev"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend2
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      - backend
+    command: >
+      sh -c "echo 'Container IP: $(hostname -I)' && npm run dev"

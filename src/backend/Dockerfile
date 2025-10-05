@@ -16,6 +16,10 @@ COPY . .
 # Copy the .env file
 COPY dev.env .env
 
+RUN npm run migrations
+
+#RUN npm run seed
+
 # Creates a "dist" folder with the production build
 RUN npm run build
 
