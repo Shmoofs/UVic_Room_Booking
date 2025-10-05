@@ -1,3 +1,6 @@
+# Scope-Changes document
+The scope changes document for Cycle 1 - Implementation 1 can be found in >>> docs >>> decisions .
+
 # Running the Web App
 
 1. Start Backend
@@ -8,7 +11,7 @@
     
     1.3 run: npm run start
 
-2. Start Backend
+2. Start Front-end
     
     2.1 cd src\frontend
 
