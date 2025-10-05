@@ -3,7 +3,8 @@ require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
 const csv = require("csv-parser");
-const { PrismaClient } = require("../generated/prisma/client"); // adjust if needed
+//const { PrismaClient } = require("../generated/prisma/client"); // adjust if needed
+const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 

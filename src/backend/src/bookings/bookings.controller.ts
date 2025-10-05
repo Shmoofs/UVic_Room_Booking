@@ -46,8 +46,8 @@ export class BookingsController {
 
       return tx.booking.create({
         data: {
-          user_id: b.user_id,
-          room_id: b.room_id,
+          user_id: Number(b.user_id),
+	  room_id: b.room_id,
           booking_date: b.booking_date,
           start_time: b.start_time,
           end_time: b.end_time,
