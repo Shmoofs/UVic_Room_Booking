@@ -10,8 +10,7 @@ Our team faced numerous challenges throughout this implementation phase which re
 
 ### Time Constraints
 
-Since we are a team of students all in 4-6 different courses each, it was difficult to make time for all of us to meet, especially since we were only given 4 hours of lab-time to work together with TA help. Only having two weeks to work on developing an entire web app put an extreme amount of pressure on all of us and we really struggled to not only learn a brand new tech stack from scratch, but also implement it in a way that meets our requirements and quality attributes.
-
+Time constraints for this 2 week implementation cycle strongly impacted our team. Each team member is enrolled in 4-6 class, plus other scheduling commitments throughout the week. Moreover, there was a steep learning curve when developing and implementing the web app using the tech stack. With the limited timeline of 2 weeks to learn and implement the application, the planned deliverables were not feasible. The scope was adjusted to account for this.
 
 ### Complexity
 
