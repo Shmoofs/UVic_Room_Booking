@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 type CreateBookingDto = {
-  user_id: string;
+  user_id: number;
   room_id: number;
   booking_date: string; // YYYY-MM-DD
   start_time: string; // HH:mm
