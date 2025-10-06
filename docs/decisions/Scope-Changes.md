@@ -2,7 +2,14 @@
 
 ## Anticipated Scope
 
-The original hope for this phase of Cycle 1 was to complete a basic version of all of our system requirements in order to create a simple room booking interface for UVic staff. This proved to be a massive project for our team to work on, and we had to reduce the scope as per the reasons below.
+The original scope of this project was to deliver a complete classroom booking system. The plan was outlined through our user stories:
+    1. User Story - Staff 1: As user, I must be able to sign into the service using their university account
+    2. User Story - Staff 2: As a user, I must be able to view my past and future bookings and filter by time. 
+    3. User Story - Staff 3: As a user, I must be able to view available classrooms and reserve one with minimal steps so that I can quickly secure a space without unnecessary steps. 
+    4. User Story - Admin: As an admin, I should be able to see key operation logs, of bookings created, when the booking was created, and who created the booking, keeping an overall audit log of each user. 
+    5. User Story - As Registrar I must be able to update and assign classroom availability 
+
+The goal at the end of this implementation phase to to create an integrated system with a back and front end that would satisfy these user stories. 
 
 ## Challenges Encountered
 
@@ -30,19 +37,19 @@ The use of generative AI was promoted during class time and while it was useful 
 
 For the purpose of Implementation 1, our scope was reduced to the following:
 
-1. Design and Create the front-end, ready for integration with the database and backend.
+1. Design and create the front-end, ready for integration with the database and backend.
 2. Create and implement the Backend systems, ready for integration and troubleshooting with the frontend and database.
 3. Design the database schema in accordance with functional requirements and User Stories. 
 4. Implement an authentication system in the gitlab project with a database schema. 
 
-At this point in time we have created all the above components, but have been unable to have everything linked together and running properly.
-
+At this point in time we have created all the above components.
+The remaining user stories, regarding the functionality of the booking system have yet to be accomplished. About 25% of the deliverables have been completed, with a remaining est. 75% to be completed. 
 
 ## Evidence of Effort
 
-We have worked to the best of our ability on this project for the last 2 weeks. We have met as a team numerous times outside of lab time and kept a consistent update log with eachother in a team discord server. 
+We have worked to the best of our ability on this project for the last 2 weeks. We have met as a team numerous times outside of lab time (see meeting notes) and kept a consistent update log with eachother in a team discord server. 
 
-You'll be able to see various testing branches that we have created as well.
+Our efforts were reflected in the many git branches and commits made in this cycle. These branches demonstrate our efforts building the backend, developing the front end and working towards integration. 
 
 Outside of the branches and commits that we have in this gitlab, all of us spent large amounts of time working through tutorials and exercises for all the different components and systems that we had to learn. Some links are included below as evidence. 
 
