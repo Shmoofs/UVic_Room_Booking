@@ -3,7 +3,7 @@ require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
 const csv = require("csv-parser");
-const { PrismaClient } = require("../generated/prisma/client"); // adjust if needed
+const { PrismaClient } = require("@prisma/client"); // adjust if needed
 
 const prisma = new PrismaClient();
 
@@ -100,7 +100,7 @@ async function seedUsersAndExampleBooking() {
     // check if a similar booking already exists to avoid duplicates
     const existingBooking = await prisma.booking.findFirst({
       where: {
-        user_id: staff.user_id,
+        user_id: staff.id,
         room_id: firstRoom.room_id,
         booking_date: "2025-10-10",
         start_time: "14:00",
@@ -111,7 +111,7 @@ async function seedUsersAndExampleBooking() {
     if (!existingBooking) {
       const booking = await prisma.booking.create({
         data: {
-          user_id: staff.user_id,
+          user_id: staff.id,
           room_id: firstRoom.room_id,
           booking_date: "2025-10-10",
           start_time: "14:00",
