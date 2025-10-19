@@ -24,4 +24,4 @@ Accepted
 - **Potential limitations on customization:** The use of a standardized M365-based authentication flow may restrict the flexibility to implement custom or additional authentication features.
 
 ## References
-[1] Auth.js joins Better Auth (and migration guidance): https://www.better-auth.com/blog/authjs-joins-better-auth
+[1] Auth.js joins Better Auth:  https://www.better-auth.com/blog/authjs-joins-better-auth

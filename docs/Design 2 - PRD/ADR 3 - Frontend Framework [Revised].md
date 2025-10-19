@@ -24,5 +24,5 @@ Accepted
 
 ## References
 [1] React team announcement - Sunsetting Create React App: https://react.dev/blog/2025/02/14/sunsetting-create-react-app
-[2] Next.js Developers Voice Growing Frustrations with Framework Complexity and Vendor Lock-in - https://biggo.com/news/202509021915_Next.js_Developer_Frustrations
-[3] Stop Using Next.js Now, or You’ll Regret It in the Futur: https://medium.com/@garvitsinghal52/stop-using-next-js-now-heres-why-it-might-be-harder-than-you-think-954f0ef8eaf4
+[2] Next.js Developers Voice Growing Frustrations with Framework Complexity and Vendor Lock-in: https://biggo.com/news/202509021915_Next.js_Developer_Frustrations
+[3] Stop Using Next.js Now, or You’ll Regret It in the Future: https://medium.com/@garvitsinghal52/stop-using-next-js-now-heres-why-it-might-be-harder-than-you-think-954f0ef8eaf4
