@@ -30,7 +30,6 @@ export class RoomsController {
         ...(q.maxCapacity && { capacity: { lte: Number(q.maxCapacity) } }),
       };
 
-      // Get rooms matching criteria
       const [rooms, total] = await Promise.all([
         this.prisma.room.findMany({
           where,
@@ -43,12 +42,13 @@ export class RoomsController {
         this.prisma.room.count({ where }),
       ]);
 
-      // Format response
+      // Updated response to include capacity
       return {
         data: rooms.map(room => ({
           room_id: room.room_id,
           name: room.name,
           building: room.building,
+          capacity: room.capacity, // Added capacity field
         })),
         total,
         page,
