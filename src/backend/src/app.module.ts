@@ -1,24 +1,22 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { auth } from './utils/auth'; // Better Auth instance
-import { AuthModule } from '@thallesp/nestjs-better-auth';
-import { PrismaModule } from './prisma/prisma.module';
-import { UserModule } from './user/user.module';
+import { BuildingsController } from './controllers/buildings.controller';
+import { RoomsController } from './controllers/rooms.controller';
+import { BookingsController } from './controllers/bookings.controller';
 import { PrismaService } from './prisma/prisma.service';
-import { RoomsController } from './rooms/rooms.controller';
-import { RoomsService } from './rooms/rooms.service';
-import { BuildingsController } from './buildings/buildings.controller';
-import { BookingsController } from './bookings/bookings.controller';
+import { PassportModule } from '@nestjs/passport';
 
 @Module({
-  imports: [AuthModule.forRoot(auth), PrismaModule, UserModule],
-  controllers: [
-    AppController,
-    RoomsController,
-    BuildingsController,
-    BookingsController,
+  imports: [
+    PassportModule.register({ session: true }),
   ],
-  providers: [AppService, PrismaService, RoomsService],
+  controllers: [
+    BuildingsController,
+    RoomsController,
+    BookingsController
+  ],
+  providers: [
+    PrismaService
+  ],
+  exports: [PrismaService]
 })
 export class AppModule {}
