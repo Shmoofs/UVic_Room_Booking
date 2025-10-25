@@ -79,8 +79,7 @@ export default function RoomsPage() {
   return (
     <div className="flex gap-8 p-6">
       <div className="flex-1">
-        <div className="flex grow flex-row justify-between space-x-2 md:flex-col md:space-x-0 md:space-y-2">
-        <h1 className="text-4xl font-bold mb-4">Today's Room Bookings</h1>
+        <h1 className="text-4xl font-bold mb-4">Previous Room Bookings</h1>
         <div className="border rounded">
           <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
             <div>Room</div><div>Building</div><div>Capacity</div><div>Start Day & Time</div>
@@ -92,7 +91,6 @@ export default function RoomsPage() {
                 <div>{r.building}</div>
                 <div>{r.capacity}</div>
                 <div>
-                 
                 </div>
               </div>
             ))}
@@ -105,36 +103,6 @@ export default function RoomsPage() {
           <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
         </div>
       </div>
-      <div className="w-80">
-      </div> 
-    <div className="flex gap-8 p-6"></div>
-       <h1 className="text-4xl font-bold mb-4">Previous Room Bookings</h1>
-       <div className="border rounded">
-          <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
-            <div>Room</div><div>Building</div><div>Capacity</div><div>Start Day & Time</div>
-          </div>
-          <div>
-            {roomsResp?.data.map((r) => (
-              <div key={r.room_id} className="grid grid-cols-4 gap-2 items-center p-3 border-t">
-                <div>{r.name}</div>
-                <div>{r.building}</div>
-                <div>{r.capacity}</div>
-                <div>
-                </div>
-              </div>
-            ))}
-            {!roomsResp?.data.length && <div className="p-6 text-gray-500">No rooms found</div>}
-          </div>
-        </div>
-          <div className="flex items-center gap-2 mt-3">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
-          <span>Page {page} of {totalPages || 1}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
-        </div>
-      </div>
     </div>
-
   );
-
-  
 }
