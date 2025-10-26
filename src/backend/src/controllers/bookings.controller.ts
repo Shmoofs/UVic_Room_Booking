@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Post, Get, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Get, Query, Delete, Param } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -30,9 +30,19 @@ type BookingWithRelations = Prisma.BookingGetPayload<{
   };
 }>;
 
-const isTime = (t?: string) => !!t && /^\d{2}:\d{2}(:\d{2})?$/.test(t); // HH:mm or HH:mm:ss
+type ConflictInfo = { booking_date: string; start_time: string; end_time: string };
+type ConflictResponse = { conflict: true; message: string; conflicts: ConflictInfo[] };
+type CreateByDaysResponse = { data: BookingWithRelations[]; total: number; conflicts?: ConflictInfo[] };
+
+// Accept HH:mm or HH:mm:ss
+const isTime = (t?: string) => !!t && /^\d{2}:\d{2}(:\d{2})?$/.test(t);
+// Accept YYYY-MM-DD
 const isDate = (d?: string) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d);
-const toHHMM = (t: string) => t.slice(0, 5); // normalize to HH:mm (lex compare-safe)
+// Normalize to HH:mm with zero-padding
+const toHHMM = (t: string) => {
+  const [h = '00', m = '00'] = (t || '').split(':');
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
 
 const DAY_TO_INDEX: Record<string, number> = {
   Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6,
@@ -86,7 +96,8 @@ export class BookingsController {
     return this.createSingle(body as CreateBookingDto);
   }
 
-  private async createSingle(b: CreateBookingDto): Promise<BookingWithRelations> {
+  // Return Booking or a non-error conflict response
+  private async createSingle(b: CreateBookingDto): Promise<BookingWithRelations | ConflictResponse> {
     const room_id = Number(b.room_id);
     const booking_date = b.booking_date;
     const start_time = toHHMM(b.start_time || '');
@@ -111,6 +122,7 @@ export class BookingsController {
     return this.prisma.$transaction(async (tx) => {
       const user_id = await resolveUserId(tx, b.user_id);
 
+      // If overlap, return a friendly conflict response (HTTP 200)
       const overlap = await tx.booking.findFirst({
         where: {
           room_id,
@@ -119,28 +131,25 @@ export class BookingsController {
           start_time: { lt: end_time },
           end_time: { gt: start_time },
         },
+        select: { booking_date: true, start_time: true, end_time: true },
       });
-      if (overlap) throw new BadRequestException('Room already booked for this time slot');
+      if (overlap) {
+        return {
+          conflict: true,
+          message: `Room not available for ${booking_date} ${start_time}-${end_time}`,
+          conflicts: [{ booking_date, start_time, end_time }],
+        };
+      }
 
       return tx.booking.create({
-        data: {
-          user_id,
-          room_id,
-          booking_date,
-          start_time,
-          end_time,
-          attendees,
-          status,
-        },
-        include: {
-          user: { select: { name: true, email: true } },
-          room: true,
-        },
+        data: { user_id, room_id, booking_date, start_time, end_time, attendees, status },
+        include: { user: { select: { name: true, email: true } }, room: true },
       });
     });
   }
 
-  private async createByDays(b: CreateByDaysDto): Promise<{ data: BookingWithRelations[]; total: number }> {
+  // Create what’s available and return conflicts (no error throw)
+  private async createByDays(b: CreateByDaysDto): Promise<CreateByDaysResponse> {
     const room_id = Number(b.room_id);
     const start_time = toHHMM(b.start_time || '');
     const end_time = toHHMM(b.end_time || '');
@@ -174,39 +183,38 @@ export class BookingsController {
     return this.prisma.$transaction(async (tx) => {
       const user_id = await resolveUserId(tx, b.user_id);
 
-      const created: BookingWithRelations[] = [];
-      for (const booking_date of bookingDates) {
-        const overlap = await tx.booking.findFirst({
-          where: {
-            room_id,
-            booking_date,
-            status: { not: 'CANCELLED' },
-            start_time: { lt: end_time },
-            end_time: { gt: start_time },
-          },
-        });
-        if (overlap) {
-          throw new BadRequestException(`Room already booked for ${booking_date} ${start_time}-${end_time}`);
-        }
+      // Find conflicts across all requested dates
+      const conflictsRaw = await tx.booking.findMany({
+        where: {
+          room_id,
+          booking_date: { in: bookingDates },
+          status: { not: 'CANCELLED' },
+          start_time: { lt: end_time },
+          end_time: { gt: start_time },
+        },
+        select: { booking_date: true, start_time: true, end_time: true },
+      });
 
-        const createdBooking = await tx.booking.create({
-          data: {
-            user_id,
-            room_id,
-            booking_date,
-            start_time,
-            end_time,
-            attendees,
-            status,
-          },
-          include: {
-            user: { select: { name: true, email: true } },
-            room: true,
-          },
+      const conflictDates = new Set(conflictsRaw.map(c => c.booking_date));
+      const conflicts: ConflictInfo[] = Array.from(conflictDates).map(date => ({
+        booking_date: date,
+        start_time,
+        end_time,
+      }));
+
+      // Create only non-conflicting dates
+      const toCreateDates = bookingDates.filter(d => !conflictDates.has(d));
+
+      const created: BookingWithRelations[] = [];
+      for (const booking_date of toCreateDates) {
+        const createdOne = await tx.booking.create({
+          data: { user_id, room_id, booking_date, start_time, end_time, attendees, status },
+          include: { user: { select: { name: true, email: true } }, room: true },
         });
-        created.push(createdBooking);
+        created.push(createdOne);
       }
-      return { data: created, total: created.length };
+
+      return { data: created, total: created.length, ...(conflicts.length ? { conflicts } : {}) };
     });
   }
 
@@ -223,10 +231,7 @@ export class BookingsController {
           ...(status && { status }),
           ...(date && { booking_date: date }),
         },
-        include: {
-          user: { select: { name: true, email: true } },
-          room: true,
-        },
+        include: { user: { select: { name: true, email: true } }, room: true },
         orderBy: { created_at: 'desc' },
       });
 
@@ -234,6 +239,47 @@ export class BookingsController {
     } catch (error) {
       console.error('Error fetching bookings:', error);
       throw error;
+    }
+  }
+
+  // Add this new endpoint to clear all bookings
+  @Delete('clear')
+  async clearAllBookings() {
+    try {
+      const result = await this.prisma.booking.deleteMany({});
+      return { success: true, cleared: result.count };
+    } catch (error) {
+      console.error('Failed to clear bookings:', error);
+      throw new BadRequestException('Failed to clear bookings');
+    }
+  }
+
+  // Delete a single booking by ID
+  @Delete(':id')
+  async deleteBooking(@Param('id') id: string) {
+    try {
+      await this.prisma.booking.delete({
+        where: { booking_id: Number(id) },
+      });
+      return { success: true, deleted: id };
+    } catch (error) {
+      console.error('Failed to delete booking:', error);
+      throw new BadRequestException('Failed to delete booking');
+    }
+  }
+
+  // Bulk cancel by multiple IDs
+  @Post('cancel')
+  async cancelBookings(@Body() body: { ids: Array<string | number> }) {
+    try {
+      const ids = (body.ids || []).map(id => Number(id)).filter(n => !isNaN(n));
+      const result = await this.prisma.booking.deleteMany({
+        where: { booking_id: { in: ids } },
+      });
+      return { success: true, deleted: result.count };
+    } catch (error) {
+      console.error('Failed to cancel bookings:', error);
+      throw new BadRequestException('Failed to cancel bookings');
     }
   }
 }
