@@ -1,106 +1,90 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL!;
+import { useEffect, useState } from 'react';
 
-type Building = { name: string };
-type Room = { room_id: number; name: string; building: string; capacity: number; available: boolean };
-type RoomsResp = { data: Room[]; total: number; page: number; pageSize: number };
-
-function toDateStr(d: Date) {
-  return d.toISOString().slice(0, 10); // YYYY-MM-DD
-}
-function toTimeStr(d: Date) {
-  return d.toTimeString().slice(0, 5); // HH:mm
-}
+type PreviousBooking = {
+  booking_id: number | string;
+  room_id: number;
+  booking_date: string; // YYYY-MM-DD
+  start_time: string;   // HH:mm
+  end_time: string;     // HH:mm
+  room: {
+    name: string;
+    building: string;
+    capacity: number;
+  };
+};
 
 export default function RoomsPage() {
-  // Inputs: start and end as datetime-local, but backend needs date + time strings
-  const [startDT, setStartDT] = useState<string>(''); // yyyy-MM-ddTHH:mm
-  const [endDT, setEndDT] = useState<string>('');
-  const [minCapacity, setMinCapacity] = useState<string>('');
-  const [maxCapacity, setMaxCapacity] = useState<string>('');
-  const [buildingNames, setBuildingNames] = useState<string[]>([]);
-  const [buildings, setBuildings] = useState<Building[]>([]);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-
-  const queryString = useMemo(() => {
-    const p = new URLSearchParams();
-    p.set('page', String(page));
-    p.set('pageSize', String(pageSize));
-    if (startDT && endDT) {
-      const s = new Date(startDT);
-      const e = new Date(endDT);
-      p.set('date', toDateStr(s));
-      p.set('start', toTimeStr(s));
-      p.set('end', toTimeStr(e));
-    }
-    if (minCapacity) p.set('minCapacity', minCapacity);
-    if (maxCapacity) p.set('maxCapacity', maxCapacity);
-    if (buildingNames.length) p.set('buildings', buildingNames.join(','));
-    return p.toString();
-  }, [page, pageSize, startDT, endDT, minCapacity, maxCapacity, buildingNames]);
-
-  const [roomsResp, setRoomsResp] = useState<RoomsResp | null>(null);
+  const [prevBookings, setPrevBookings] = useState<PreviousBooking[]>([]);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch(`${API}/buildings`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(await res.text());
-        const data = await res.json();
-        // Normalize – support either [{name}] or [{building}]
-        const arr = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        const normalized: Building[] = arr.map((b: any) => ({ name: b.name ?? b.building }));
-        setBuildings(normalized);
-      } catch (e) {
-        console.error('Failed to load buildings', e);
-        setBuildings([]); // keep it an array so .map is safe
-      }
+    // Clear previous bookings once per full app load (first time this page mounts)
+    if (!sessionStorage.getItem('prevBookingsCleared')) {
+      localStorage.removeItem('previousBookings');
+      sessionStorage.setItem('prevBookingsCleared', '1');
+    }
+
+    // Load current list
+    const load = () => {
+      const arr: PreviousBooking[] = JSON.parse(localStorage.getItem('previousBookings') || '[]');
+      setPrevBookings(arr);
     };
+
     load();
+
+    // Update when other parts of the app add bookings
+    const onUpdated = () => load();
+    window.addEventListener('storage', onUpdated);
+    window.addEventListener('previousBookingsUpdated', onUpdated as EventListener);
+
+    return () => {
+      window.removeEventListener('storage', onUpdated);
+      window.removeEventListener('previousBookingsUpdated', onUpdated as EventListener);
+    };
   }, []);
 
-  useEffect(() => {
-    fetch(`${API}/rooms?${queryString}`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(setRoomsResp)
-      .catch(() => setRoomsResp({ data: [], total: 0, page: 1, pageSize }));
-  }, [queryString]);
-
-  const totalPages = roomsResp ? Math.ceil(roomsResp.total / roomsResp.pageSize) : 1;
-
-  const toggleBuilding = (name: string) => {
-    setBuildingNames(prev => prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name]);
+  function fmtTime(t: string) {
+    // Accept "HH:mm" or "HH:mm:ss" and display "HH:mm"
+    const [h, m] = t.split(':');
+    return `${h?.padStart(2,'0') ?? '00'}:${m?.padStart(2,'0') ?? '00'}`;
+  }
+  function formatDateTime(date: string, time: string) {
+    try {
+      const hhmm = fmtTime(time);
+      return new Date(`${date}T${hhmm}:00`).toLocaleString();
+    } catch {
+      return `${date} ${fmtTime(time)}`;
+    }
   };
-
 
   return (
     <div className="flex gap-8 p-6">
       <div className="flex-1">
         <h1 className="text-4xl font-bold mb-4">Previous Room Bookings</h1>
+
         <div className="border rounded">
-          <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
-            <div>Room</div><div>Building</div><div>Capacity</div><div>Start Day & Time</div>
+          <div className="grid grid-cols-5 gap-2 bg-gray-100 p-3 font-semibold">
+            <div>Room</div>
+            <div>Building</div>
+            <div>Capacity</div>
+            <div>Start Day & Time</div>
+            <div>End Time</div>
           </div>
           <div>
-            {roomsResp?.data.map((r) => (
-              <div key={r.room_id} className="grid grid-cols-4 gap-2 items-center p-3 border-t">
-                <div>{r.name}</div>
-                <div>{r.building}</div>
-                <div>{r.capacity}</div>
-                <div>
-                </div>
+            {prevBookings.map((b) => (
+              <div key={b.booking_id} className="grid grid-cols-5 gap-2 items-center p-3 border-t">
+                <div>{b.room.name}</div>
+                <div>{b.room.building}</div>
+                <div>{b.room.capacity}</div>
+                <div>{formatDateTime(b.booking_date, b.start_time)}</div>
+                <div>{b.end_time}</div>
               </div>
             ))}
-            {!roomsResp?.data.length && <div className="p-6 text-gray-500">No rooms found</div>}
+            {!prevBookings.length && (
+              <div className="p-6 text-gray-500 text-center">No bookings found</div>
+            )}
           </div>
-        </div>
-        <div className="flex items-center gap-2 mt-3">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
-          <span>Page {page} of {totalPages || 1}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
         </div>
       </div>
     </div>
