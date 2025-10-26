@@ -59,6 +59,9 @@ function toLocalIsoNoTz(d: Date) {
 }
 
 export default function RoomsPage() {
+  // Remove any useEffect that clears cache on mount here
+  // The root page.tsx now handles clearing on login
+
   // FILTER state (top of page)
   const [filterDays, setFilterDays] = useState<string[]>([]);
   const [filterTime, setFilterTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
@@ -183,7 +186,6 @@ export default function RoomsPage() {
       return;
     }
 
-    // One payload using modal selections only
     const payload = {
       user_id: 1,
       room_id: Number(selectedRoom.room_id),
@@ -199,6 +201,7 @@ export default function RoomsPage() {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       });
+
       if (!res.ok) {
         const txt = await res.text().catch(() => '');
         console.error('Create booking failed:', res.status, txt);
@@ -207,27 +210,45 @@ export default function RoomsPage() {
       }
 
       const json = await res.json().catch(() => null);
+
+      // Handle non-error conflicts gracefully
+      const conflicts = Array.isArray(json?.conflicts) ? json.conflicts : (json?.conflict ? json?.conflicts ?? [] : []);
+      if (conflicts && conflicts.length) {
+        const list = conflicts.map((c: any) => `${c.booking_date} ${c.start_time}-${c.end_time}`).join(', ');
+        alert(`Room not available for: ${list}`);
+        return;
+      }
+
+      // Normalize to an array of created bookings
       const created = Array.isArray(json?.data) ? json.data : (json ? [json] : []);
+      if (!created.length) {
+        alert('No bookings were created.');
+        return;
+      }
+
+      // GROUP into a single entry (one booking across multiple days)
+      const group = {
+        group_id: `${payload.room_id}-${Date.now()}`,
+        room_id: payload.room_id,
+        room: {
+          name: selectedRoom.name,
+          building: selectedRoom.building,
+          capacity: selectedRoom.capacity,
+        },
+        dates: created.map((b: any) => b?.booking_date).filter(Boolean),  // all created dates
+        days: [...bookingDays],                                           // as selected in the modal
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        booking_ids: created.map((b: any) => b?.booking_id ?? b?.id).filter(Boolean),
+        status: created[0]?.status || 'PENDING',
+      };
 
       const existing = JSON.parse(localStorage.getItem('previousBookings') || '[]');
-      for (const b of created) {
-        existing.unshift({
-          booking_id: b?.booking_id ?? Date.now(),
-          room_id: payload.room_id,
-          booking_date: b?.booking_date,
-          start_time: b?.start_time,
-          end_time: b?.end_time,
-          room: {
-            name: selectedRoom.name,
-            building: selectedRoom.building,
-            capacity: selectedRoom.capacity,
-          },
-        });
-      }
+      existing.unshift(group); // single grouped entry
       localStorage.setItem('previousBookings', JSON.stringify(existing));
       window.dispatchEvent(new Event('previousBookingsUpdated'));
 
-      alert('Room booked successfully!');
+      alert(`Room booked successfully${group.dates.length > 1 ? ` (${group.dates.length} days)` : ''}!`);
       setShowConfirmModal(false);
       setSelectedRoom(null);
     } catch (err: any) {
@@ -244,6 +265,10 @@ export default function RoomsPage() {
 
   return (
     <div className="container mx-auto p-4">
+      <h1 className="text-2xl font-bold mb-4">Book a Room</h1>
+
+      {error && <div className="mb-3 text-red-600">Error: {error}</div>}
+
       {/* FILTER: Days row at the top (horizontal) */}
       <div className="mb-4">
         <div className="text-sm font-semibold mb-2">Select Days (Filters):</div>
@@ -266,62 +291,72 @@ export default function RoomsPage() {
         </div>
       </div>
 
-      <h1 className="text-2xl font-bold mb-4">Book a Room</h1>
-
-      {error && <div className="mb-3 text-red-600">Error: {error}</div>}
-
-      {/* FILTER: Time selection */}
+      {/* FILTER: Time selection (side by side) */}
       <div className="mb-4">
-        <h2 className="font-semibold">Select Time (Filters):</h2>
-        <label className="block mb-2">
-          Start Time:
-          <input
-            type="time"
-            value={filterTime.start}
-            onChange={e => setFilterTime(prev => ({ ...prev, start: e.target.value }))}
-            className="border rounded p-2 mt-1"
-          />
-        </label>
-        <label className="block mb-2">
-          End Time:
-          <input
-            type="time"
-            value={filterTime.end}
-            onChange={e => setFilterTime(prev => ({ ...prev, end: e.target.value }))}
-            className="border rounded p-2 mt-1"
-          />
-        </label>
+        <div className="text-sm font-semibold mb-2">Select Time (Filters):</div>
+        <div className="flex gap-4">
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Start Time:</span>
+            <input
+              type="time"
+              value={filterTime.start}
+              onChange={e => setFilterTime(prev => ({ ...prev, start: e.target.value }))}
+              className="border rounded p-2"
+            />
+          </label>
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">End Time:</span>
+            <input
+              type="time"
+              value={filterTime.end}
+              onChange={e => setFilterTime(prev => ({ ...prev, end: e.target.value }))}
+              className="border rounded p-2"
+            />
+          </label>
+        </div>
       </div>
 
-      {/* Capacity group */}
-      <div className="mb-6 flex flex-wrap items-start gap-6">
-        <div className="flex flex-col gap-2 min-w-[160px]">
-          <div className="font-semibold mb-1">Capacity</div>
-          <div className="flex gap-2">
+      {/* FILTER: Capacity */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-2">Capacity Filter:</div>
+        <div className="flex gap-4">
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Min Capacity:</span>
             <input
               type="number"
               min="0"
               value={draftMinCapacity}
               onChange={e => setDraftMinCapacity(e.target.value)}
-              placeholder="Min"
-              className="w-1/2 border rounded p-2"
+              className="border rounded p-2 w-32"
             />
+          </label>
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Max Capacity:</span>
             <input
               type="number"
               min="0"
               value={draftMaxCapacity}
               onChange={e => setDraftMaxCapacity(e.target.value)}
-              placeholder="Max"
-              className="w-1/2 border rounded p-2"
+              className="border rounded p-2 w-32"
             />
-          </div>
+          </label>
         </div>
+      </div>
 
-        {/* Actions */}
-        <div className="flex items-end gap-2">
-          <button onClick={applyFilters} className="px-3 py-2 bg-indigo-600 text-white rounded">Apply Filters</button>
-          <button onClick={clearFilters} className="px-3 py-2 bg-gray-200 rounded">Clear</button>
-        </div>
+      {/* Apply and Clear buttons under capacity filter */}
+      <div className="mb-4 flex gap-3">
+        <button
+          onClick={applyFilters}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+        >
+          Apply Filters
+        </button>
+        <button
+          onClick={clearFilters}
+          className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+        >
+          Clear
+        </button>
       </div>
 
       {/* Rooms table */}

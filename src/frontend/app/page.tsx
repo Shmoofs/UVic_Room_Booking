@@ -3,13 +3,46 @@
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useSession } from '@/app/lib/auth';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? '';
+
 export default function Page() {
-  const { data: session, isPending } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
+
+  // Clear both frontend cache AND backend database on login/mount
+  useEffect(() => {
+    const clearSession = async () => {
+      try {
+        // Clear frontend cache
+        localStorage.removeItem('previousBookings');
+        window.dispatchEvent(new Event('previousBookingsUpdated'));
+
+        // Clear backend database
+        if (API) {
+          await fetch(`${API}/bookings/clear`, { method: 'DELETE' });
+        }
+      } catch (error) {
+        console.error('Failed to clear session data:', error);
+      }
+    };
+
+    clearSession();
+  }, []);
+
+  // Clear client cache when user logs in (new session -> fresh slate)
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user) {
+      try {
+        localStorage.removeItem('previousBookings');
+        // Notify any dashboards to reload view
+        window.dispatchEvent(new Event('previousBookingsUpdated'));
+      } catch {}
+    }
+  }, [status, session]);
 
   useEffect(() => {
     if (session?.user) {
@@ -17,7 +50,18 @@ export default function Page() {
     }
   }, [session, router]);
 
-  if (isPending) {
+  // Clear previous bookings cache on mount (fresh login/session start)
+  useEffect(() => {
+    try {
+      localStorage.removeItem('previousBookings');
+      window.dispatchEvent(new Event('previousBookingsUpdated'));
+    } catch {}
+
+    // Redirect to dashboard or login based on your auth flow
+    // router.push('/dashboard');
+  }, []);
+
+  if (status === 'loading') {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <div>Loading...</div>
