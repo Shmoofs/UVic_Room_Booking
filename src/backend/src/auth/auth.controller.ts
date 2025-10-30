@@ -1,39 +1,27 @@
-import { All, Controller, Req, Res } from '@nestjs/common';
-import type { Request, Response } from 'express';
-import { auth } from '../utils/auth';
+import { BadRequestException, Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import * as bcrypt from 'bcrypt';
 
-@Controller('api/auth')
+type LoginDto = { username: string; password: string };
+
+@Controller('auth')
 export class AuthController {
-  @All('*')
-  async handler(@Req() request: Request, @Res() response: Response) {
-    // Construct the full URL
-    const protocol = request.protocol;
-    const host = request.get('host');
-    const fullUrl = `${protocol}://${host}${request.url}`;
-    
-    // Create a web request from the Express request
-    const webRequest = new Request(fullUrl, {
-      method: request.method,
-      headers: request.headers as any,
-      body: request.method !== 'GET' && request.method !== 'HEAD' ? JSON.stringify(request.body) : undefined,
-    });
+  constructor(private readonly prisma: PrismaService) {}
 
-    const authResponse = await auth.handler(webRequest);
-    
-    // Set response headers
-    authResponse.headers.forEach((value, key) => {
-      response.setHeader(key, value);
+  @Post('login')
+  async login(@Body() { username, password }: LoginDto) {
+    if (!username || !password) throw new BadRequestException('Username and password required');
+
+    const user = await this.prisma.user.findUnique({
+      where: { username },
+      select: { id: true, username: true, email: true, name: true, role: true, password: true },
     });
-    
-    // Set status and send response
-    response.status(authResponse.status);
-    const responseBody = await authResponse.text();
-    
-    try {
-      const jsonBody = JSON.parse(responseBody);
-      return response.json(jsonBody);
-    } catch {
-      return response.send(responseBody);
-    }
+    if (!user?.password) throw new UnauthorizedException('Invalid credentials');
+
+    const ok = await bcrypt.compare(password, user.password);
+    if (!ok) throw new UnauthorizedException('Invalid credentials');
+
+    const { password: _omit, ...safe } = user;
+    return { user: safe };
   }
 }

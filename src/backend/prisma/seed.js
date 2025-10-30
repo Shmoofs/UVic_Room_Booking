@@ -73,26 +73,58 @@ async function importRoomsCsv(csvPath) {
 }
 
 async function seedUsersAndExampleBooking() {
+  const bcrypt = require("bcryptjs");
+
   // upsert example users
   const admin = await prisma.user.upsert({
     where: { email: "admin@uvic.ca" },
-    update: { name: "Admin User", role: "ADMIN" },
-    create: { email: "admin@uvic.ca", name: "Admin User", role: "ADMIN" },
-  });
-
-  const registrar = await prisma.user.upsert({
-    where: { email: "registrar@uvic.ca" },
-    update: { name: "Registrar User", role: "REGISTAR" }, // keep enum value as in your schema
-    create: { email: "registrar@uvic.ca", name: "Registrar User", role: "REGISTAR" },
+    update: {
+      name: "Admin User",
+      role: "ADMIN",
+      password: await bcrypt.hash("admin123", 10),
+    },
+    create: {
+      username: "admin",
+      email: "admin@uvic.ca",
+      name: "Admin User",
+      role: "ADMIN",
+      password: await bcrypt.hash("admin123", 10),
+    },
   });
 
   const staff = await prisma.user.upsert({
     where: { email: "staff@uvic.ca" },
-    update: { name: "Staff User", role: "STAFF" },
-    create: { email: "staff@uvic.ca", name: "Staff User", role: "STAFF" },
+    update: {
+      name: "Staff User",
+      role: "STAFF",
+      password: await bcrypt.hash("staff123", 10),
+    },
+    create: {
+      username: "staff",
+      email: "staff@uvic.ca",
+      name: "Staff User",
+      role: "STAFF",
+      password: await bcrypt.hash("staff123", 10),
+    },
   });
 
-  console.log("[seed] Users upserted:", { admin: admin.email, registrar: registrar.email, staff: staff.email });
+  const registrar = await prisma.user.upsert({
+    where: { email: "registrar@uvic.ca" },
+    update: {
+      name: "Registrar User",
+      role: "REGISTRAR",
+      password: await bcrypt.hash("registrar123", 10),
+    },
+    create: {
+      username: "registrar",
+      email: "registrar@uvic.ca",
+      name: "Registrar User",
+      role: "REGISTRAR",
+      password: await bcrypt.hash("registrar123", 10),
+    },
+  });
+
+  console.log("✅ Seeded users:", { admin: admin.username, staff: staff.username, registrar: registrar.username });
 
   // create an example booking if rooms exist
   const firstRoom = await prisma.room.findFirst();

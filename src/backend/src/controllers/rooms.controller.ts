@@ -35,20 +35,18 @@ export class RoomsController {
           where,
           skip,
           take: pageSize,
-          orderBy: {
-            name: 'asc',
-          },
+          orderBy: { name: 'asc' },
         }),
         this.prisma.room.count({ where }),
       ]);
 
-      // Updated response to include capacity
       return {
         data: rooms.map(room => ({
           room_id: room.room_id,
           name: room.name,
           building: room.building,
-          capacity: room.capacity, // Added capacity field
+          capacity: room.capacity,
+          available: true,
         })),
         total,
         page,

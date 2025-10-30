@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Post, Get, Query, Delete, Param } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 type CreateBookingDto = {
   user_id: string | number;
@@ -73,11 +74,14 @@ async function resolveUserId(
   const anyUser = await tx.user.findFirst({ select: { id: true } });
   if (anyUser) return anyUser.id;
 
+  const hashed = await bcrypt.hash('guest', 10);
   const guest = await tx.user.create({
     data: {
       name: 'Guest',
       email: `guest+${Date.now()}@example.com`,
-      // role defaults per schema
+      username: `guest_${Date.now()}`,
+      password: hashed,
+      role: 'USER',
     },
     select: { id: true },
   });
