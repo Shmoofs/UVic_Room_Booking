@@ -59,6 +59,7 @@ function toLocalIsoNoTz(d: Date) {
 }
 
 export default function RoomsPage() {
+  // const router = useRouter(); // removed
   // Remove any useEffect that clears cache on mount here
   // The root page.tsx now handles clearing on login
 
@@ -265,7 +266,9 @@ export default function RoomsPage() {
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Book a Room</h1>
+      <div className="flex items-center mb-4">
+        <h1 className="text-2xl font-bold">Room Booking</h1>
+      </div>
 
       {error && <div className="mb-3 text-red-600">Error: {error}</div>}
 
