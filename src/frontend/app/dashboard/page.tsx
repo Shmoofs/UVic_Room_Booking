@@ -1,140 +1,158 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL!;
+import { useEffect, useState } from 'react';
 
-type Building = { name: string };
-type Room = { room_id: number; name: string; building: string; capacity: number; available: boolean };
-type RoomsResp = { data: Room[]; total: number; page: number; pageSize: number };
+type BookingGroup = {
+  group_id: string;
+  room_id: number;
+  room: { name: string; building: string; capacity: number };
+  dates?: string[];
+  days?: string[];
+  start_time: string;
+  end_time: string;
+  booking_ids?: Array<number|string>;
+  status?: string;
+};
 
-function toDateStr(d: Date) {
-  return d.toISOString().slice(0, 10); // YYYY-MM-DD
-}
-function toTimeStr(d: Date) {
-  return d.toTimeString().slice(0, 5); // HH:mm
-}
+type LegacyBooking = {
+  booking_id: number | string;
+  room_id: number;
+  booking_date: string;
+  start_time: string;
+  end_time: string;
+  room: { name: string; building: string; capacity: number };
+};
 
-export default function RoomsPage() {
-  // Inputs: start and end as datetime-local, but backend needs date + time strings
-  const [startDT, setStartDT] = useState<string>(''); // yyyy-MM-ddTHH:mm
-  const [endDT, setEndDT] = useState<string>('');
-  const [minCapacity, setMinCapacity] = useState<string>('');
-  const [maxCapacity, setMaxCapacity] = useState<string>('');
-  const [buildingNames, setBuildingNames] = useState<string[]>([]);
-  const [buildings, setBuildings] = useState<Building[]>([]);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const toHHMM = (t: string) => {
+  const [h = '00', m = '00'] = (t || '').split(':');
+  return `${pad2(Number(h))}:${pad2(Number(m))}`;
+};
+const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dayNameFromDateStr = (dateStr: string) => {
+  const d = new Date(`${dateStr}T00:00:00`);
+  return DAY_NAMES[d.getDay()];
+};
 
-  const queryString = useMemo(() => {
-    const p = new URLSearchParams();
-    p.set('page', String(page));
-    p.set('pageSize', String(pageSize));
-    if (startDT && endDT) {
-      const s = new Date(startDT);
-      const e = new Date(endDT);
-      p.set('date', toDateStr(s));
-      p.set('start', toTimeStr(s));
-      p.set('end', toTimeStr(e));
-    }
-    if (minCapacity) p.set('minCapacity', minCapacity);
-    if (maxCapacity) p.set('maxCapacity', maxCapacity);
-    if (buildingNames.length) p.set('buildings', buildingNames.join(','));
-    return p.toString();
-  }, [page, pageSize, startDT, endDT, minCapacity, maxCapacity, buildingNames]);
+export default function DashboardPage() {
+  const [groups, setGroups] = useState<BookingGroup[]>([]);
 
-  const [roomsResp, setRoomsResp] = useState<RoomsResp | null>(null);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch(`${API}/buildings`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(await res.text());
-        const data = await res.json();
-        // Normalize – support either [{name}] or [{building}]
-        const arr = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        const normalized: Building[] = arr.map((b: any) => ({ name: b.name ?? b.building }));
-        setBuildings(normalized);
-      } catch (e) {
-        console.error('Failed to load buildings', e);
-        setBuildings([]); // keep it an array so .map is safe
+  const loadGroups = () => {
+    const raw = JSON.parse(localStorage.getItem('previousBookings') || '[]');
+    const normalized: BookingGroup[] = raw.map((item: any): BookingGroup => {
+      if (Array.isArray(item?.dates) || Array.isArray(item?.days)) {
+        return item as BookingGroup;
       }
-    };
-    load();
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API}/rooms?${queryString}`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(setRoomsResp)
-      .catch(() => setRoomsResp({ data: [], total: 0, page: 1, pageSize }));
-  }, [queryString]);
-
-  const totalPages = roomsResp ? Math.ceil(roomsResp.total / roomsResp.pageSize) : 1;
-
-  const toggleBuilding = (name: string) => {
-    setBuildingNames(prev => prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name]);
+      // Legacy single booking -> wrap as a group
+      const legacy = item as LegacyBooking;
+      return {
+        group_id: String(legacy.booking_id ?? `${legacy.room_id}-${legacy.booking_date}-${legacy.start_time}`),
+        room_id: legacy.room_id,
+        room: legacy.room,
+        dates: [legacy.booking_date],
+        days: [dayNameFromDateStr(legacy.booking_date)],
+        start_time: toHHMM(legacy.start_time),
+        end_time: toHHMM(legacy.end_time),
+        booking_ids: [legacy.booking_id],
+        status: 'PENDING',
+      };
+    });
+    setGroups(normalized);
   };
 
+  useEffect(() => {
+    // Load fresh on mount (don't clear here, let page.tsx handle session start)
+    loadGroups();
+    const handler = () => loadGroups();
+    window.addEventListener('previousBookingsUpdated', handler);
+    return () => window.removeEventListener('previousBookingsUpdated', handler);
+  }, []);
+
+  // Cancel a grouped booking: delete from backend AND frontend cache
+  const API = process.env.NEXT_PUBLIC_API_URL ?? '';
+  const cancelGroup = async (g: BookingGroup) => {
+    if (!confirm(`Cancel booking for ${g.room?.name || 'this room'}?`)) return;
+
+    try {
+      if (API && g.booking_ids && g.booking_ids.length) {
+        // Try bulk cancel endpoint
+        const bulk = await fetch(`${API}/bookings/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: g.booking_ids }),
+        });
+
+        if (!bulk.ok) {
+          // Fallback: delete each booking individually
+          for (const id of g.booking_ids) {
+            try {
+              await fetch(`${API}/bookings/${id}`, { method: 'DELETE' });
+            } catch (err) {
+              console.error(`Failed to delete booking ${id}:`, err);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to cancel bookings:', err);
+      alert('Failed to cancel booking. Please try again.');
+      return;
+    }
+
+    // Remove from frontend cache
+    const next = groups.filter(x => x.group_id !== g.group_id);
+    setGroups(next);
+    localStorage.setItem('previousBookings', JSON.stringify(next));
+    window.dispatchEvent(new Event('previousBookingsUpdated'));
+  };
 
   return (
-    <div className="flex gap-8 p-6">
-      <div className="flex-1">
-        <div className="flex grow flex-row justify-between space-x-2 md:flex-col md:space-x-0 md:space-y-2">
-        <h1 className="text-4xl font-bold mb-4">Today's Room Bookings</h1>
-        <div className="border rounded">
-          <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
-            <div>Room</div><div>Building</div><div>Capacity</div><div>Start Day & Time</div>
-          </div>
-          <div>
-            {roomsResp?.data.map((r) => (
-              <div key={r.room_id} className="grid grid-cols-4 gap-2 items-center p-3 border-t">
-                <div>{r.name}</div>
-                <div>{r.building}</div>
-                <div>{r.capacity}</div>
-                <div>
-                 
-                </div>
-              </div>
-            ))}
-            {!roomsResp?.data.length && <div className="p-6 text-gray-500">No rooms found</div>}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 mt-3">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
-          <span>Page {page} of {totalPages || 1}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
-        </div>
-      </div>
-      <div className="w-80">
-      </div> 
-    <div className="flex gap-8 p-6"></div>
-       <h1 className="text-4xl font-bold mb-4">Previous Room Bookings</h1>
-       <div className="border rounded">
-          <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
-            <div>Room</div><div>Building</div><div>Capacity</div><div>Start Day & Time</div>
-          </div>
-          <div>
-            {roomsResp?.data.map((r) => (
-              <div key={r.room_id} className="grid grid-cols-4 gap-2 items-center p-3 border-t">
-                <div>{r.name}</div>
-                <div>{r.building}</div>
-                <div>{r.capacity}</div>
-                <div>
-                </div>
-              </div>
-            ))}
-            {!roomsResp?.data.length && <div className="p-6 text-gray-500">No rooms found</div>}
-          </div>
-        </div>
-          <div className="flex items-center gap-2 mt-3">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
-          <span>Page {page} of {totalPages || 1}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
-        </div>
-      </div>
-    </div>
+    <main className="p-6">
+      <h1 className="text-2xl font-bold mb-4">Your Bookings</h1>
 
+      <div className="overflow-x-auto rounded border border-gray-200">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Room</th>
+              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Day(s) of Week</th>
+              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Time</th>
+              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {groups.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-6 text-center text-sm text-gray-500">No bookings yet.</td>
+              </tr>
+            )}
+            {groups.map(g => (
+              <tr key={g.group_id}>
+                <td className="px-4 py-2 text-sm text-gray-900">
+                  <div className="font-medium">{g.room?.name || `Room ${g.room_id}`}</div>
+                  <div className="text-gray-500">{g.room?.building}</div>
+                </td>
+                <td className="px-4 py-2 text-sm text-gray-900">
+                  {Array.isArray(g.days) && g.days.length
+                    ? g.days.join(', ')
+                    : (Array.isArray(g.dates) ? Array.from(new Set(g.dates.map(dayNameFromDateStr))).join(', ') : '-')}
+                </td>
+                <td className="px-4 py-2 text-sm text-gray-900">
+                  {toHHMM(g.start_time)}–{toHHMM(g.end_time)}
+                </td>
+                <td className="px-4 py-2 text-sm">
+                  <button
+                    onClick={() => cancelGroup(g)}
+                    className="px-3 py-1.5 rounded bg-red-500 text-white hover:bg-red-600"
+                  >
+                    Cancel booking
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>
   );
-
-  
 }

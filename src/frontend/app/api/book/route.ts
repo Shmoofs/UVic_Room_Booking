@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ message: "User not found" }, { status: 404 });
       }
-      where.user_id = user.user_id;
+      where.user_id = user.id;
     }
 
     // Filter by room
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
     // Create the booking
     const booking = await prisma.booking.create({
       data: {
-        user_id: user.user_id,
+        user_id: user.id,
         room_id,
         booking_date,
         start_time,

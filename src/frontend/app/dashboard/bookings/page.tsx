@@ -1,181 +1,468 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL!;
+const API = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 type Building = { name: string };
 type Room = { room_id: number; name: string; building: string; capacity: number; available: boolean };
 type RoomsResp = { data: Room[]; total: number; page: number; pageSize: number };
 
-function toDateStr(d: Date) {
-  return d.toISOString().slice(0, 10); // YYYY-MM-DD
+// Remove this old helper (causes UTC shift)
+// function toDateStr(d: Date) {
+//   return d.toISOString().slice(0, 10); // YYYY-MM-DD
+// }
+// function toTimeStrSec(d: Date) {
+//   return d.toTimeString().slice(0, 8); // HH:mm:ss
+// }
+
+// Use strictly local date/time (no UTC shift)
+// Local YYYY-MM-DD
+function toLocalDateStr(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
-function toTimeStr(d: Date) {
-  return d.toTimeString().slice(0, 5); // HH:mm
+// HH:mm and HH:mm:ss
+function toHHMM(hhmm: string) {
+  const [h = '00', m = '00'] = hhmm.split(':');
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+function toHHMMSS(hhmm: string) {
+  return `${toHHMM(hhmm)}:00`;
+}
+// Local ISO with numeric timezone offset: YYYY-MM-DDTHH:mm:ss±HH:MM
+function toLocalIsoWithOffset(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const y = d.getFullYear();
+  const m = pad(d.getMonth() + 1);
+  const day = pad(d.getDate());
+  const hh = pad(d.getHours());
+  const mm = pad(d.getMinutes());
+  const ss = pad(d.getSeconds());
+  const tz = -d.getTimezoneOffset();
+  const sign = tz >= 0 ? '+' : '-';
+  const tzH = pad(Math.trunc(Math.abs(tz) / 60));
+  const tzM = pad(Math.abs(tz) % 60);
+  return `${y}-${m}-${day}T${hh}:${mm}:${ss}${sign}${tzH}:${tzM}`;
+}
+// Local ISO without timezone: YYYY-MM-DDTHH:mm:ss
+function toLocalIsoNoTz(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const y = d.getFullYear();
+  const m = pad(d.getMonth() + 1);
+  const day = pad(d.getDate());
+  const hh = pad(d.getHours());
+  const mm = pad(d.getMinutes());
+  const ss = pad(d.getSeconds());
+  return `${y}-${m}-${day}T${hh}:${mm}:${ss}`;
 }
 
 export default function RoomsPage() {
-  // Inputs: start and end as datetime-local, but backend needs date + time strings
-  const [startDT, setStartDT] = useState<string>(''); // yyyy-MM-ddTHH:mm
-  const [endDT, setEndDT] = useState<string>('');
-  const [minCapacity, setMinCapacity] = useState<string>('');
-  const [maxCapacity, setMaxCapacity] = useState<string>('');
-  const [buildingNames, setBuildingNames] = useState<string[]>([]);
-  const [buildings, setBuildings] = useState<Building[]>([]);
+  // const router = useRouter(); // removed
+  // Remove any useEffect that clears cache on mount here
+  // The root page.tsx now handles clearing on login
+
+  // FILTER state (top of page)
+  const [filterDays, setFilterDays] = useState<string[]>([]);
+  const [filterTime, setFilterTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
+
+  // BOOKING (modal) state — separate from filters
+  const [bookingDays, setBookingDays] = useState<string[]>([]);
+  const [bookingTime, setBookingTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
+
+  // Applied filters
+  const [minCapacity, setMinCapacity] = useState<number>(0);
+  const [maxCapacity, setMaxCapacity] = useState<number>(0);
+
+  // ADD: draft inputs for controlled capacity fields
+  const [draftMinCapacity, setDraftMinCapacity] = useState<string>('');
+  const [draftMaxCapacity, setDraftMaxCapacity] = useState<string>('');
+
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  const [roomsResp, setRoomsResp] = useState<RoomsResp>({ data: [], total: 0, page: 1, pageSize });
+  const [loadingRooms, setLoadingRooms] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Confirmation modal state
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
   const queryString = useMemo(() => {
     const p = new URLSearchParams();
     p.set('page', String(page));
     p.set('pageSize', String(pageSize));
-    if (startDT && endDT) {
-      const s = new Date(startDT);
-      const e = new Date(endDT);
-      p.set('date', toDateStr(s));
-      p.set('start', toTimeStr(s));
-      p.set('end', toTimeStr(e));
-    }
-    if (minCapacity) p.set('minCapacity', minCapacity);
-    if (maxCapacity) p.set('maxCapacity', maxCapacity);
-    if (buildingNames.length) p.set('buildings', buildingNames.join(','));
+    if (minCapacity && !Number.isNaN(minCapacity)) p.set('minCapacity', String(minCapacity));
+    if (maxCapacity && !Number.isNaN(maxCapacity)) p.set('maxCapacity', String(maxCapacity));
     return p.toString();
-  }, [page, pageSize, startDT, endDT, minCapacity, maxCapacity, buildingNames]);
+  }, [page, pageSize, minCapacity, maxCapacity]);
 
-  const [roomsResp, setRoomsResp] = useState<RoomsResp | null>(null);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch(`${API}/buildings`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(await res.text());
-        const data = await res.json();
-        // Normalize – support either [{name}] or [{building}]
-        const arr = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : []);
-        const normalized: Building[] = arr.map((b: any) => ({ name: b.name ?? b.building }));
-        setBuildings(normalized);
-      } catch (e) {
-        console.error('Failed to load buildings', e);
-        setBuildings([]); // keep it an array so .map is safe
+  // Helper to load rooms (re-usable after booking)
+  const loadRooms = async (signal?: AbortSignal) => {
+    if (!API) {
+      setError('Missing backend URL (NEXT_PUBLIC_API_URL)');
+      setRoomsResp({ data: [], total: 0, page: 1, pageSize });
+      return;
+    }
+    setLoadingRooms(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API}/rooms?${queryString}`, { cache: 'no-store', signal });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || `${res.status}`);
       }
-    };
-    load();
-  }, []);
-
-  useEffect(() => {
-    fetch(`${API}/rooms?${queryString}`, { cache: 'no-store' })
-      .then(r => r.json())
-      .then(setRoomsResp)
-      .catch(() => setRoomsResp({ data: [], total: 0, page: 1, pageSize }));
-  }, [queryString]);
-
-  const totalPages = roomsResp ? Math.ceil(roomsResp.total / roomsResp.pageSize) : 1;
-
-  const toggleBuilding = (name: string) => {
-    setBuildingNames(prev => prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name]);
+      const json = await res.json();
+      if (Array.isArray(json)) {
+        setRoomsResp({ data: json, total: json.length, page: page, pageSize });
+      } else {
+        setRoomsResp({
+          data: Array.isArray(json.data) ? json.data : [],
+          total: typeof json.total === 'number' ? json.total : Array.isArray(json.data) ? json.data.length : 0,
+          page: typeof json.page === 'number' ? json.page : page,
+          pageSize: typeof json.pageSize === 'number' ? json.pageSize : pageSize,
+        });
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      console.error('Failed to load rooms', e);
+      setError(String(e?.message ?? e));
+      setRoomsResp({ data: [], total: 0, page: 1, pageSize });
+    } finally {
+      setLoadingRooms(false);
+    }
   };
 
-  const clearFilters = () => {
-    setStartDT('');
-    setEndDT('');
-    setMinCapacity('');
-    setMaxCapacity('');
-    setBuildingNames([]);
+  // Load rooms when queryString changes
+  useEffect(() => {
+    const ac = new AbortController();
+    loadRooms(ac.signal);
+    return () => ac.abort();
+  }, [queryString]);
+
+  const totalPages = roomsResp ? Math.max(1, Math.ceil(roomsResp.total / roomsResp.pageSize)) : 1;
+
+  // If missing, keep these helpers:
+  const applyFilters = () => {
+    setMinCapacity(parseInt(draftMinCapacity) || 0);
+    setMaxCapacity(parseInt(draftMaxCapacity) || 0);
     setPage(1);
   };
 
-  const book = async (room: Room) => {
-    if (!startDT || !endDT) {
-      alert('Choose start and end first.');
+  const clearFilters = () => {
+    setDraftMinCapacity('');
+    setDraftMaxCapacity('');
+    setMinCapacity(0);
+    setMaxCapacity(0);
+    setPage(1);
+  };
+
+  // Open confirmation modal (reset modal selections each time)
+  const handleBookClick = (room: Room) => {
+    setSelectedRoom(room);
+    setBookingDays([]); // decoupled from filterDays
+    setBookingTime({ start: '09:00', end: '10:00' }); // decoupled from filterTime
+    setShowConfirmModal(true);
+  };
+
+  // Confirm and book the room (use bookingDays/bookingTime only)
+  const confirmBooking = async () => {
+    if (!selectedRoom) return;
+    if (!API) {
+      alert('Backend URL not configured. Set NEXT_PUBLIC_API_URL.');
+      setShowConfirmModal(false);
       return;
     }
-    const s = new Date(startDT);
-    const e = new Date(endDT);
-    const res = await fetch(`${API}/bookings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        user_id: 1, // replace with your logged-in user id
-        room_id: room.room_id,
-        booking_date: toDateStr(s),
-        start_time: toTimeStr(s),
-        end_time: toTimeStr(e),
-        attendees: 1,
-      }),
-    });
-    if (!res.ok) {
-      const msg = await res.text();
-      alert(`Failed: ${msg}`);
+
+    const [sh, sm] = bookingTime.start.split(':').map(Number);
+    const [eh, em] = bookingTime.end.split(':').map(Number);
+    if ([sh, sm, eh, em].some(n => Number.isNaN(n)) || eh * 60 + em <= sh * 60 + sm) {
+      alert('End time must be after start time.');
       return;
     }
-    alert('Booked!');
-    // refresh availability
-    fetch(`${API}/rooms?${queryString}`).then(r => r.json()).then(setRoomsResp);
+    if (!bookingDays.length) {
+      alert('Select at least one day.');
+      return;
+    }
+
+    const payload = {
+      user_id: 1,
+      room_id: Number(selectedRoom.room_id),
+      days: bookingDays,                       // ["Monday","Tuesday", ...]
+      start_time: toHHMM(bookingTime.start),   // "HH:mm"
+      end_time: toHHMM(bookingTime.end),       // "HH:mm"
+      attendees: 1,
+    };
+
+    try {
+      const res = await fetch(`${API}/bookings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        console.error('Create booking failed:', res.status, txt);
+        alert(`Failed: ${txt || res.status}`);
+        return;
+      }
+
+      const json = await res.json().catch(() => null);
+
+      // Handle non-error conflicts gracefully
+      const conflicts = Array.isArray(json?.conflicts) ? json.conflicts : (json?.conflict ? json?.conflicts ?? [] : []);
+      if (conflicts && conflicts.length) {
+        const list = conflicts.map((c: any) => `${c.booking_date} ${c.start_time}-${c.end_time}`).join(', ');
+        alert(`Room not available for: ${list}`);
+        return;
+      }
+
+      // Normalize to an array of created bookings
+      const created = Array.isArray(json?.data) ? json.data : (json ? [json] : []);
+      if (!created.length) {
+        alert('No bookings were created.');
+        return;
+      }
+
+      // GROUP into a single entry (one booking across multiple days)
+      const group = {
+        group_id: `${payload.room_id}-${Date.now()}`,
+        room_id: payload.room_id,
+        room: {
+          name: selectedRoom.name,
+          building: selectedRoom.building,
+          capacity: selectedRoom.capacity,
+        },
+        dates: created.map((b: any) => b?.booking_date).filter(Boolean),  // all created dates
+        days: [...bookingDays],                                           // as selected in the modal
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        booking_ids: created.map((b: any) => b?.booking_id ?? b?.id).filter(Boolean),
+        status: created[0]?.status || 'PENDING',
+      };
+
+      const existing = JSON.parse(localStorage.getItem('previousBookings') || '[]');
+      existing.unshift(group); // single grouped entry
+      localStorage.setItem('previousBookings', JSON.stringify(existing));
+      window.dispatchEvent(new Event('previousBookingsUpdated'));
+
+      alert(`Room booked successfully${group.dates.length > 1 ? ` (${group.dates.length} days)` : ''}!`);
+      setShowConfirmModal(false);
+      setSelectedRoom(null);
+    } catch (err: any) {
+      console.error('Booking failed', err);
+      alert(`Booking failed: ${err?.message ?? err}`);
+    }
+  };
+
+  // Cancel booking
+  const cancelBooking = () => {
+    setShowConfirmModal(false);
+    setSelectedRoom(null);
   };
 
   return (
-    <div className="flex gap-8 p-6">
-      <div className="flex-1">
-        <h1 className="text-4xl font-bold mb-4">Book a Room</h1>
-        <div className="border rounded">
-          <div className="grid grid-cols-4 gap-2 bg-gray-100 p-3 font-semibold">
-            <div>Room</div><div>Building</div><div>Capacity</div><div>Book</div>
-          </div>
-          <div>
-            {roomsResp?.data.map((r) => (
-              <div key={r.room_id} className="grid grid-cols-4 gap-2 items-center p-3 border-t">
-                <div>{r.name}</div>
-                <div>{r.building}</div>
-                <div>{r.capacity}</div>
-                <div>
-                  {r.available ? (
-                    <button onClick={() => book(r)} className="px-3 py-1 rounded bg-green-600 text-white hover:bg-green-700">Yes</button>
-                  ) : <span className="text-red-600">No</span>}
-                </div>
+    <div className="container mx-auto p-4">
+      <div className="flex items-center mb-4">
+        <h1 className="text-2xl font-bold">Room Booking</h1>
+      </div>
+
+      {error && <div className="mb-3 text-red-600">Error: {error}</div>}
+
+      {/* FILTER: Days row at the top (horizontal) */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-2">Select Days (Filters):</div>
+        <div className="flex gap-3">
+          {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(day => (
+            <label key={day} className="inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer hover:bg-gray-50">
+              <input
+                type="checkbox"
+                className="accent-indigo-600"
+                checked={filterDays.includes(day)}
+                onChange={() => {
+                  setFilterDays(prev =>
+                    prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
+                  );
+                }}
+              />
+              <span>{day}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* FILTER: Time selection (side by side) */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-2">Select Time (Filters):</div>
+        <div className="flex gap-4">
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Start Time:</span>
+            <input
+              type="time"
+              value={filterTime.start}
+              onChange={e => setFilterTime(prev => ({ ...prev, start: e.target.value }))}
+              className="border rounded p-2"
+            />
+          </label>
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">End Time:</span>
+            <input
+              type="time"
+              value={filterTime.end}
+              onChange={e => setFilterTime(prev => ({ ...prev, end: e.target.value }))}
+              className="border rounded p-2"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* FILTER: Capacity */}
+      <div className="mb-4">
+        <div className="text-sm font-semibold mb-2">Capacity Filter:</div>
+        <div className="flex gap-4">
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Min Capacity:</span>
+            <input
+              type="number"
+              min="0"
+              value={draftMinCapacity}
+              onChange={e => setDraftMinCapacity(e.target.value)}
+              className="border rounded p-2 w-32"
+            />
+          </label>
+          <label className="flex flex-col">
+            <span className="mb-1 text-sm">Max Capacity:</span>
+            <input
+              type="number"
+              min="0"
+              value={draftMaxCapacity}
+              onChange={e => setDraftMaxCapacity(e.target.value)}
+              className="border rounded p-2 w-32"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Apply and Clear buttons under capacity filter */}
+      <div className="mb-4 flex gap-3">
+        <button
+          onClick={applyFilters}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+        >
+          Apply Filters
+        </button>
+        <button
+          onClick={clearFilters}
+          className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+        >
+          Clear
+        </button>
+      </div>
+
+      {/* Rooms table */}
+      <div className="mt-4">
+        <table className="min-w-full border-collapse border border-gray-300">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border border-gray-300 px-4 py-2">Room</th>
+              <th className="border border-gray-300 px-4 py-2">Building</th>
+              <th className="border border-gray-300 px-4 py-2">Capacity</th>
+              <th className="border border-gray-300 px-4 py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roomsResp.data.map((room) => (
+              <tr key={room.room_id}>
+                <td className="border border-gray-300 px-4 py-2">{room.name}</td>
+                <td className="border border-gray-300 px-4 py-2">{room.building}</td>
+                <td className="border border-gray-300 px-4 py-2">
+                  <span className="bg-gray-100 px-2 py-1 rounded">
+                    Capacity: {room.capacity}
+                  </span>
+                </td>
+                <td className="border border-gray-300 px-4 py-2">
+                  <button
+                    className="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600"
+                    onClick={() => handleBookClick(room)}
+                  >
+                    Book
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center gap-2 mt-3">
+        <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
+        <span>Page {page} of {totalPages || 1}</span>
+        <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
+      </div>
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && selectedRoom && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h2 className="text-xl font-bold mb-4">Confirm Room Reservation?</h2>
+            <div className="mb-4 space-y-3">
+              <div>
+                <p><strong>Room:</strong> {selectedRoom.name}</p>
+                <p><strong>Building:</strong> {selectedRoom.building}</p>
+                <p><strong>Capacity:</strong> {selectedRoom.capacity}</p>
               </div>
-            ))}
-            {!roomsResp?.data.length && <div className="p-6 text-gray-500">No rooms found</div>}
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2 mt-3">
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-2 py-1 border rounded disabled:opacity-50">Prev</button>
-          <span>Page {page} of {totalPages || 1}</span>
-          <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-2 py-1 border rounded disabled:opacity-50">Next</button>
-        </div>
-      </div>
+              <div className="border-t pt-3">
+                <h3 className="font-semibold mb-2">Select Days:</h3>
+                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(day => (
+                  <label key={day} className="inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={bookingDays.includes(day)}
+                      onChange={() => {
+                        setBookingDays(prev =>
+                          prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
+                        );
+                      }}
+                      className="mr-2"
+                    />
+                    {day}
+                  </label>
+                ))}
+              </div>
 
-      <div className="w-80">
-        <h2 className="text-2xl font-bold mb-4">Filters</h2>
-        <div className="mb-4">
-          <div className="font-semibold mb-1">Start Date and Time</div>
-          <input type="datetime-local" value={startDT} onChange={e => setStartDT(e.target.value)} className="w-full border rounded p-2 mb-2" />
-          <div className="font-semibold mb-1">End Date and Time</div>
-          <input type="datetime-local" value={endDT} onChange={e => setEndDT(e.target.value)} className="w-full border rounded p-2" />
-        </div>
-        <div className="mb-4">
-          <div className="font-semibold mb-1">Capacity</div>
-          <div className="flex gap-2">
-            <input placeholder="min" value={minCapacity} onChange={e => setMinCapacity(e.target.value)} className="w-1/2 border rounded p-2" />
-            <input placeholder="max" value={maxCapacity} onChange={e => setMaxCapacity(e.target.value)} className="w-1/2 border rounded p-2" />
+              <div className="border-t pt-3">
+                <h3 className="font-semibold mb-2">Select Time:</h3>
+                <label className="block mb-2">
+                  Start Time:
+                  <input
+                    type="time"
+                    value={bookingTime.start}
+                    onChange={e => setBookingTime(prev => ({ ...prev, start: e.target.value }))}
+                    className="border rounded p-2 mt-1"
+                  />
+                </label>
+                <label className="block mb-2">
+                  End Time:
+                  <input
+                    type="time"
+                    value={bookingTime.end}
+                    onChange={e => setBookingTime(prev => ({ ...prev, end: e.target.value }))}
+                    className="border rounded p-2 mt-1"
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button onClick={cancelBooking} className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">Cancel</button>
+              <button onClick={confirmBooking} className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Yes, Confirm</button>
+            </div>
           </div>
         </div>
-        <div className="mb-4">
-          <div className="font-semibold mb-2">Buildings</div>
-          <div className="flex flex-col gap-1 max-h-64 overflow-auto">
-            {buildings.map(b => (
-              <label key={b.name} className="flex items-center gap-2">
-                <input type="checkbox" checked={buildingNames.includes(b.name)} onChange={() => toggleBuilding(b.name)} />
-                <span>{b.name}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => setPage(1)} className="px-3 py-2 bg-indigo-600 text-white rounded">Apply Filters</button>
-          <button onClick={clearFilters} className="px-3 py-2 bg-gray-200 rounded">Clear</button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
