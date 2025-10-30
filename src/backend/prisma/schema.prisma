@@ -13,8 +13,8 @@ datasource db {
 enum Role {
   USER
   STAFF
+  REGISTRAR
   ADMIN
-  REGISTRAR  // Fixed typo
 }
 
 model User {
@@ -30,9 +30,10 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   // Relations
-  bookings Booking[]
-  accounts Account[]
-  sessions Session[]
+  bookings   Booking[]
+  accounts   Account[]
+  sessions   Session[]
+  auditLogs  AuditLog[]   @relation("UserAuditLogs")
 }
 
 model Account {
@@ -91,7 +92,9 @@ model Room {
   av_equipment String
   location     String
   url          String
-  bookings     Booking[]
+
+  bookings            Booking[]
+  maintenanceWindows  MaintenanceWindow[]
 }
 
 model Booking {
@@ -109,4 +112,32 @@ model Booking {
 
   user User @relation(fields: [user_id], references: [id])
   room Room @relation(fields: [room_id], references: [room_id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(name: "UserAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model MaintenanceWindow {
+  id        Int      @id @default(autoincrement())
+  room_id   Int
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String?  @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  room Room @relation(fields: [room_id], references: [room_id])
+
+  @@index([room_id, startsAt, endsAt])
 }
