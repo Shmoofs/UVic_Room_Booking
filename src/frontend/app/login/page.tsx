@@ -1,76 +1,85 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const AUTH_BASE = `${API}/auth`;
 
-export default function Page() {
-  const router = useRouter();
+const getRedirectUrl = (role: string) => {
+  switch (role) {
+    case 'ADMIN':
+      return '/admin/dashboard';
+    case 'REGISTRAR':
+      return '/registrar/overview';
+    case 'STAFF':
+      return '/dashboard/bookings';
+    default:
+      return '/dashboard'; // fallback
+  }
+};
+
+export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setSubmitting(true);
+    setError('');
 
     try {
       const res = await fetch(`${AUTH_BASE}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // IMPORTANT
-        body: JSON.stringify({ username: username.trim(), password: password.trim() }),
+        body: JSON.stringify({ username, password }),
       });
 
       if (!res.ok) {
-        let msg = 'Invalid credentials';
-        try {
-          const data = await res.clone().json();
-          msg = (data?.message || data?.error || msg);
-        } catch {
-          try {
-            const text = await res.text();
-            if (text) msg = text;
-          } catch {}
-        }
-        setError(msg);
-        return;
+        const text = await res.text();
+        throw new Error(text || 'Login failed');
       }
 
-      const { user } = await res.json();
+      const { user, token } = await res.json();
+      
+      // Store both token and user
+      localStorage.setItem('token', token);
       localStorage.setItem('sessionUser', JSON.stringify(user));
 
-      const target = '/dashboard';
-      router.replace(target);
-      setTimeout(() => {
-        if (location.pathname !== target) window.location.assign(target);
-      }, 50);
-    } finally {
-      setSubmitting(false);
+      // Redirect based on user role using window.location
+      window.location.href = getRedirectUrl(user.role);
+    } catch (err: any) {
+      setError(err.message || 'Invalid credentials');
     }
   };
 
   return (
-    <main className="min-h-screen grid place-items-center p-6 bg-gray-50">
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded border border-gray-200 p-6 shadow-sm bg-white">
-        <h1 className="text-2xl font-semibold mb-6 text-center">UVic Room Booking</h1>
-        {error && <div className="mb-4 p-3 text-sm text-red-600 bg-red-50 rounded border border-red-200">{error}</div>}
-        <label className="block mb-4">
-          <span className="block text-sm font-medium mb-1">Username</span>
-          <input className="w-full border rounded p-2" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
-        </label>
-        <label className="block mb-6">
-          <span className="block text-sm font-medium mb-1">Password</span>
-          <input type="password" className="w-full border rounded p-2" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-        </label>
-        <button type="submit" disabled={submitting} className="w-full rounded bg-blue-600 text-white py-2.5 hover:bg-blue-700 disabled:opacity-60">
-          {submitting ? 'Logging in...' : 'Login'}
+    <div className="flex min-h-screen items-center justify-center">
+      <form onSubmit={handleSubmit} className="w-full max-w-md space-y-4 p-8 bg-white rounded shadow">
+        <h1 className="text-2xl font-bold">Login</h1>
+        {error && <div className="text-red-600">{error}</div>}
+        
+        <input
+          type="text"
+          placeholder="Username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="w-full p-2 border rounded"
+          required
+        />
+        
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full p-2 border rounded"
+          required
+        />
+        
+        <button type="submit" className="w-full p-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+          Sign In
         </button>
       </form>
-    </main>
+    </div>
   );
 }

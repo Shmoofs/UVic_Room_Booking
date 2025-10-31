@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-const API = process.env.NEXT_PUBLIC_API_URL ?? '';
+import { useEffect, useState } from 'react';
+import { apiFetch } from '@/app/lib/api';
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+/* use fetch(`${API}/api/rooms?...`) if backend exposes /api/rooms */
 
 type Building = { name: string };
 type Room = { room_id: number; name: string; building: string; capacity: number; available: boolean };
@@ -79,6 +82,9 @@ export default function RoomsPage() {
   const [draftMinCapacity, setDraftMinCapacity] = useState<string>('');
   const [draftMaxCapacity, setDraftMaxCapacity] = useState<string>('');
 
+  // local controlled input for capacity filter (user types then presses Apply)
+  const [capacityFilterInput, setCapacityFilterInput] = useState<string>('');
+
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
@@ -90,14 +96,44 @@ export default function RoomsPage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
-  const queryString = useMemo(() => {
+  // Build query params dynamically (don't use useMemo)
+  const buildQuery = () => {
     const p = new URLSearchParams();
     p.set('page', String(page));
     p.set('pageSize', String(pageSize));
-    if (minCapacity && !Number.isNaN(minCapacity)) p.set('minCapacity', String(minCapacity));
-    if (maxCapacity && !Number.isNaN(maxCapacity)) p.set('maxCapacity', String(maxCapacity));
+    // Only include capacity filters when a positive number is set
+    if (typeof minCapacity === 'number' && minCapacity > 0) p.set('minCapacity', String(minCapacity));
+    if (typeof maxCapacity === 'number' && maxCapacity > 0) p.set('maxCapacity', String(maxCapacity));
     return p.toString();
-  }, [page, pageSize, minCapacity, maxCapacity]);
+  };
+
+  // determine route based on user role (STAFF uses registrar routes)
+  const getRoomsRoute = () => {
+    try {
+      const raw = localStorage.getItem('sessionUser');
+      if (!raw) return '/rooms';
+      const user = JSON.parse(raw);
+      if (user?.role === 'STAFF') return '/registrar/rooms';
+      // keep existing behavior for other roles
+      return '/rooms';
+    } catch {
+      return '/rooms';
+    }
+  };
+
+  // determine booking route based on role
+  const getBookingRoute = () => {
+    try {
+      const raw = localStorage.getItem('sessionUser');
+      if (!raw) return '/bookings';
+      const user = JSON.parse(raw);
+      if (user?.role === 'STAFF') return '/staff/bookings';
+      if (user?.role === 'REGISTRAR') return '/registrar/bookings';
+      return '/bookings';
+    } catch {
+      return '/bookings';
+    }
+  };
 
   // Helper to load rooms (re-usable after booking)
   const loadRooms = async (signal?: AbortSignal) => {
@@ -109,7 +145,10 @@ export default function RoomsPage() {
     setLoadingRooms(true);
     setError(null);
     try {
-      const res = await fetch(`${API}/rooms?${queryString}`, { cache: 'no-store', signal });
+      const qs = buildQuery();
+      const route = getRoomsRoute();
+      const url = `${API}${route}${qs ? `?${qs}` : ''}`;
+      const res = await apiFetch(url, signal ? { signal } : {});
       if (!res.ok) {
         const txt = await res.text();
         throw new Error(txt || `${res.status}`);
@@ -135,12 +174,23 @@ export default function RoomsPage() {
     }
   };
 
-  // Load rooms when queryString changes
+  // Load rooms when relevant state changes (no useMemo)
   useEffect(() => {
     const ac = new AbortController();
     loadRooms(ac.signal);
     return () => ac.abort();
-  }, [queryString]);
+  }, [page, pageSize, minCapacity, maxCapacity]); // ensure min/max capacity are included
+
+  // listen for external events (cancels) so we can reload room availability immediately
+  useEffect(() => {
+    const handler = () => {
+      const ac = new AbortController();
+      loadRooms(ac.signal);
+      // no explicit abort reuse here; this is short-lived fetch on event
+    };
+    window.addEventListener('roomsUpdated', handler);
+    return () => window.removeEventListener('roomsUpdated', handler);
+  }, [page, pageSize, minCapacity, maxCapacity]);
 
   const totalPages = roomsResp ? Math.max(1, Math.ceil(roomsResp.total / roomsResp.pageSize)) : 1;
 
@@ -187,74 +237,94 @@ export default function RoomsPage() {
       return;
     }
 
+    // Grab session user saved at login (localStorage.sessionUser)
+    let sessionUser: any = null;
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
+      if (raw) sessionUser = JSON.parse(raw);
+    } catch { sessionUser = null; }
+
     const payload = {
-      user_id: 1,
+      user_id: sessionUser?.id ?? null,
       room_id: Number(selectedRoom.room_id),
-      days: bookingDays,                       // ["Monday","Tuesday", ...]
-      start_time: toHHMM(bookingTime.start),   // "HH:mm"
-      end_time: toHHMM(bookingTime.end),       // "HH:mm"
-      attendees: 1,
+      days: bookingDays,
+      start_time: toHHMM(bookingTime.start),
+      end_time: toHHMM(bookingTime.end),
     };
 
     try {
-      const res = await fetch(`${API}/bookings`, {
+      const route = getBookingRoute();
+      const url = `${API}${route}`;
+      const res = await apiFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       });
 
+      // conflict -> show exact user-facing message via alert (matches previous success message pattern)
+      if (res.status === 409) {
+        // Prefer backend message if present, otherwise fallback to the requested text
+        const body = await res.json().catch(() => null);
+        const msg = (body && (body.message || body)) || 'Room already reserved, please try another room or time';
+        alert(msg);
+        return;
+      }
+
       if (!res.ok) {
         const txt = await res.text().catch(() => '');
-        console.error('Create booking failed:', res.status, txt);
-        alert(`Failed: ${txt || res.status}`);
+        alert(`Failed to create booking: ${txt || res.status}`);
         return;
       }
 
+      // success: use same simple alert pattern as before
+      alert('Booking created successfully');
+
+      // --- NEW: persist booking into localStorage.previousBookings so Dashboard shows it ---
+      // try to read created booking ids from backend response, otherwise synthesize ids
       const json = await res.json().catch(() => null);
+      const createdArr = Array.isArray(json?.data) ? json.data : null;
 
-      // Handle non-error conflicts gracefully
-      const conflicts = Array.isArray(json?.conflicts) ? json.conflicts : (json?.conflict ? json?.conflicts ?? [] : []);
-      if (conflicts && conflicts.length) {
-        const list = conflicts.map((c: any) => `${c.booking_date} ${c.start_time}-${c.end_time}`).join(', ');
-        alert(`Room not available for: ${list}`);
-        return;
-      }
+      const bookingIds = createdArr
+        ? createdArr.map((b: any) => b.booking_id ?? b.id ?? `${Date.now()}`)
+        : bookingDays.map((_, i) => `${Date.now()}-${i}`);
 
-      // Normalize to an array of created bookings
-      const created = Array.isArray(json?.data) ? json.data : (json ? [json] : []);
-      if (!created.length) {
-        alert('No bookings were created.');
-        return;
-      }
-
-      // GROUP into a single entry (one booking across multiple days)
-      const group = {
-        group_id: `${payload.room_id}-${Date.now()}`,
-        room_id: payload.room_id,
+      const newGroup: any = {
+        group_id: bookingIds.join('-'),
+        room_id: selectedRoom.room_id,
         room: {
           name: selectedRoom.name,
           building: selectedRoom.building,
           capacity: selectedRoom.capacity,
         },
-        dates: created.map((b: any) => b?.booking_date).filter(Boolean),  // all created dates
-        days: [...bookingDays],                                           // as selected in the modal
-        start_time: payload.start_time,
-        end_time: payload.end_time,
-        booking_ids: created.map((b: any) => b?.booking_id ?? b?.id).filter(Boolean),
-        status: created[0]?.status || 'PENDING',
+        // Dashboard accepts either dates[] or days[]; we use days[]
+        days: bookingDays,
+        start_time: toHHMM(bookingTime.start),
+        end_time: toHHMM(bookingTime.end),
+        booking_ids: bookingIds,
+        status: 'PENDING',
       };
 
-      const existing = JSON.parse(localStorage.getItem('previousBookings') || '[]');
-      existing.unshift(group); // single grouped entry
-      localStorage.setItem('previousBookings', JSON.stringify(existing));
-      window.dispatchEvent(new Event('previousBookingsUpdated'));
+      try {
+        const prevRaw = localStorage.getItem('previousBookings') || '[]';
+        const prev = Array.isArray(JSON.parse(prevRaw)) ? JSON.parse(prevRaw) : [];
+        // prepend newest booking
+        prev.unshift(newGroup);
+        localStorage.setItem('previousBookings', JSON.stringify(prev));
+        // notify Dashboard to reload
+        window.dispatchEvent(new Event('previousBookingsUpdated'));
+      } catch (e) {
+        console.warn('Failed to persist booking to previousBookings', e);
+      }
 
-      alert(`Room booked successfully${group.dates.length > 1 ? ` (${group.dates.length} days)` : ''}!`);
+      // refresh rooms and close modal
+      await loadRooms();
       setShowConfirmModal(false);
       setSelectedRoom(null);
+      // --- END NEW CODE ---
+
     } catch (err: any) {
       console.error('Booking failed', err);
-      alert(`Booking failed: ${err?.message ?? err}`);
+      alert(err?.message || 'Failed to create booking');
     }
   };
 
@@ -262,6 +332,55 @@ export default function RoomsPage() {
   const cancelBooking = () => {
     setShowConfirmModal(false);
     setSelectedRoom(null);
+  };
+
+  // Cancel handler for a booking group (pass in the group object from your "Your bookings" table)
+  const cancelBookingGroup = async (group: any) => {
+    if (!group || !Array.isArray(group.booking_ids) || !group.booking_ids.length) {
+      alert('No booking ids available to cancel');
+      return;
+    }
+
+    if (!confirm('Are you sure you want to cancel this booking?')) return;
+
+    try {
+      const url = `${API}/staff/bookings/cancel`;
+      const res = await apiFetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingIds: group.booking_ids }),
+      });
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        alert(`Failed to cancel booking: ${txt || res.status}`);
+        return;
+      }
+
+      // remove the group from previousBookings localStorage so table updates
+      try {
+        const prevRaw = localStorage.getItem('previousBookings') || '[]';
+        const prev = Array.isArray(JSON.parse(prevRaw)) ? JSON.parse(prevRaw) : [];
+        const updated = prev.filter((g: any) => g.group_id !== group.group_id && !arraysIntersect(g.booking_ids || [], group.booking_ids || []));
+        localStorage.setItem('previousBookings', JSON.stringify(updated));
+        window.dispatchEvent(new Event('previousBookingsUpdated'));
+      } catch (e) {
+        console.warn('Failed to update previousBookings in localStorage', e);
+      }
+
+      // refresh rooms so the freed slot is available
+      await loadRooms();
+      alert('Booking cancelled');
+    } catch (err: any) {
+      console.error('cancelBookingGroup failed', err);
+      alert(err?.message || 'Failed to cancel booking');
+    }
+  };
+
+  // helper to detect overlap in booking_ids arrays
+  const arraysIntersect = (a: any[] = [], b: any[] = []) => {
+    const set = new Set(a);
+    return b.some((x) => set.has(x));
   };
 
   return (

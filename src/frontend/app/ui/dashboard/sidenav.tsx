@@ -5,6 +5,7 @@ import NavLinks from '@/app/ui/dashboard/nav-links';
 import { PowerIcon } from '@heroicons/react/24/outline';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { apiFetch } from '@/app/lib/api';
 
 export default function SideNav() {
   const router = useRouter();
@@ -12,8 +13,7 @@ export default function SideNav() {
   const handleSignOut = (e: React.FormEvent) => {
     e.preventDefault();
     localStorage.removeItem('sessionUser');
-    // DO NOT clear previous bookings anymore
-    // localStorage.removeItem('previousBookings'); // removed
+    localStorage.removeItem('token'); // clear JWT token
     router.replace('/login');
   };
 
@@ -24,12 +24,12 @@ export default function SideNav() {
         href="/"
       >
         <div className="h-12 w-12 text-white md:w-40 md:pb-20">
-            <Image
+          <Image
             src="/uvic-crest.webp"
             width={280}
             height={140}
             alt="Uvic Crest"
-            />
+          />
         </div>
       </Link>
       <div className="flex grow flex-row justify-between space-x-2 md:flex-col md:space-x-0 md:space-y-2">
@@ -48,3 +48,6 @@ export default function SideNav() {
     </div>
   );
 }
+
+// Example:
+// const res = await apiFetch(`${API}/bookings?user_id=${userId}`, { cache: 'no-store' });
