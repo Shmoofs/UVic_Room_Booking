@@ -1,60 +1,50 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-type RoomQueryDto = {
-  page?: number;
-  pageSize?: number;
-  minCapacity?: number;
-  maxCapacity?: number;
-  building?: string;
-  startDate?: string;
-  startTime?: string;
-  endDate?: string;
-  endTime?: string;
-};
-
 @Controller('rooms')
 export class RoomsController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * GET /rooms
+   * Query params:
+   *  - page (default 1)
+   *  - pageSize (default 10)
+   *  - minCapacity (optional)
+   *  - maxCapacity (optional)
+   *
+   * Returns { data: Room[], total, page, pageSize }
+   */
   @Get()
-  async list(@Query() q: RoomQueryDto) {
-    try {
-      const page = Number(q.page) || 1;
-      const pageSize = Number(q.pageSize) || 10;
-      const skip = (page - 1) * pageSize;
+  async list(
+    @Query('page') page = '1',
+    @Query('pageSize') pageSize = '10',
+    @Query('minCapacity') minCapacity?: string,
+    @Query('maxCapacity') maxCapacity?: string,
+  ) {
+    const p = Math.max(1, parseInt(page, 10) || 1);
+    const ps = Math.max(1, parseInt(pageSize, 10) || 10);
+    const skip = (p - 1) * ps;
+    const take = ps;
 
-      const where = {
-        ...(q.building && { building: q.building }),
-        ...(q.minCapacity && { capacity: { gte: Number(q.minCapacity) } }),
-        ...(q.maxCapacity && { capacity: { lte: Number(q.maxCapacity) } }),
-      };
-
-      const [rooms, total] = await Promise.all([
-        this.prisma.room.findMany({
-          where,
-          skip,
-          take: pageSize,
-          orderBy: { name: 'asc' },
-        }),
-        this.prisma.room.count({ where }),
-      ]);
-
-      return {
-        data: rooms.map(room => ({
-          room_id: room.room_id,
-          name: room.name,
-          building: room.building,
-          capacity: room.capacity,
-          available: true,
-        })),
-        total,
-        page,
-        pageSize,
-      };
-    } catch (error) {
-      console.error('Error fetching rooms:', error);
-      throw error;
+    const where: any = {};
+    if (minCapacity && !Number.isNaN(Number(minCapacity))) {
+      where.capacity = { ...(where.capacity ?? {}), gte: Number(minCapacity) };
     }
+    if (maxCapacity && !Number.isNaN(Number(maxCapacity))) {
+      where.capacity = { ...(where.capacity ?? {}), lte: Number(maxCapacity) };
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.room.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { room_id: 'asc' },
+      }),
+      this.prisma.room.count({ where }),
+    ]);
+
+    return { data, total, page: p, pageSize: ps };
   }
 }

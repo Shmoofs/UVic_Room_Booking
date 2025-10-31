@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Post, Get, Query, Delete, Param } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Get, Query, Delete, Param, Req } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -92,16 +92,23 @@ async function resolveUserId(
 export class BookingsController {
   constructor(private readonly prisma: PrismaService) {}
 
+  // Helper: resolve actorId from JWT or fallback
+  private getActorId(req: any, fallbackUserId?: string | number): string | null {
+    const tokenUserId = req?.user?.userId ?? req?.user?.id; // prefer userId from JwtStrategy
+    const id = tokenUserId ?? fallbackUserId ?? null;
+    return id != null ? String(id) : null;
+  }
+
   @Post()
-  async createBooking(@Body() body: any) {
+  async createBooking(@Body() body: any, @Req() req: any) {
     if (Array.isArray(body?.days) && body.days.length > 0) {
-      return this.createByDays(body as CreateByDaysDto);
+      return this.createByDays(body as CreateByDaysDto, req);
     }
-    return this.createSingle(body as CreateBookingDto);
+    return this.createSingle(body as CreateBookingDto, req);
   }
 
   // Return Booking or a non-error conflict response
-  private async createSingle(b: CreateBookingDto): Promise<BookingWithRelations | ConflictResponse> {
+  private async createSingle(b: CreateBookingDto, req: any): Promise<BookingWithRelations | ConflictResponse> {
     const room_id = Number(b.room_id);
     const booking_date = b.booking_date;
     const start_time = toHHMM(b.start_time || '');
@@ -145,15 +152,29 @@ export class BookingsController {
         };
       }
 
-      return tx.booking.create({
+      const created = await tx.booking.create({
         data: { user_id, room_id, booking_date, start_time, end_time, attendees, status },
         include: { user: { select: { name: true, email: true } }, room: true },
       });
+
+      // AUDIT: booking created
+      const actorId = this.getActorId(req, user_id);
+      const timeSlot = `${booking_date} ${start_time}-${end_time}`;
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: 'BOOKING_CREATED',
+          target: String(created.booking_id),
+          metadata: { roomId: created.room_id, timeSlot },
+        },
+      });
+
+      return created;
     });
   }
 
   // Create what’s available and return conflicts (no error throw)
-  private async createByDays(b: CreateByDaysDto): Promise<CreateByDaysResponse> {
+  private async createByDays(b: CreateByDaysDto, req: any): Promise<CreateByDaysResponse> {
     const room_id = Number(b.room_id);
     const start_time = toHHMM(b.start_time || '');
     const end_time = toHHMM(b.end_time || '');
@@ -210,12 +231,25 @@ export class BookingsController {
       const toCreateDates = bookingDates.filter(d => !conflictDates.has(d));
 
       const created: BookingWithRelations[] = [];
+      const actorId = this.getActorId(req, user_id);
+
       for (const booking_date of toCreateDates) {
         const createdOne = await tx.booking.create({
           data: { user_id, room_id, booking_date, start_time, end_time, attendees, status },
           include: { user: { select: { name: true, email: true } }, room: true },
         });
         created.push(createdOne);
+
+        // AUDIT: booking created for each created date
+        const timeSlot = `${booking_date} ${start_time}-${end_time}`;
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: 'BOOKING_CREATED',
+            target: String(createdOne.booking_id),
+            metadata: { roomId: createdOne.room_id, timeSlot },
+          },
+        });
       }
 
       return { data: created, total: created.length, ...(conflicts.length ? { conflicts } : {}) };
@@ -248,8 +282,9 @@ export class BookingsController {
 
   // Add this new endpoint to clear all bookings
   @Delete('clear')
-  async clearAllBookings() {
+  async clearAllBookings(@Req() req: any) {
     try {
+      // Optional: log each deletion (may be heavy if many rows). Skipping per-item audit here.
       const result = await this.prisma.booking.deleteMany({});
       return { success: true, cleared: result.count };
     } catch (error) {
@@ -260,11 +295,30 @@ export class BookingsController {
 
   // Delete a single booking by ID
   @Delete(':id')
-  async deleteBooking(@Param('id') id: string) {
+  async deleteBooking(@Param('id') id: string, @Req() req: any) {
     try {
-      await this.prisma.booking.delete({
-        where: { booking_id: Number(id) },
+      const bookingId = Number(id);
+      // Load before delete so we can log details
+      const existing = await this.prisma.booking.findUnique({
+        where: { booking_id: bookingId },
+        select: { booking_id: true, room_id: true, booking_date: true, start_time: true, end_time: true },
       });
+      if (!existing) throw new BadRequestException('Booking not found');
+
+      await this.prisma.booking.delete({ where: { booking_id: bookingId } });
+
+      // AUDIT: booking cancelled
+      const actorId = this.getActorId(req);
+      const timeSlot = `${existing.booking_date} ${existing.start_time}-${existing.end_time}`;
+      await this.prisma.auditLog.create({
+        data: {
+          actorId,
+          action: 'BOOKING_CANCELLED',
+          target: String(existing.booking_id),
+          metadata: { roomId: existing.room_id, timeSlot },
+        },
+      });
+
       return { success: true, deleted: id };
     } catch (error) {
       console.error('Failed to delete booking:', error);
@@ -274,12 +328,33 @@ export class BookingsController {
 
   // Bulk cancel by multiple IDs
   @Post('cancel')
-  async cancelBookings(@Body() body: { ids: Array<string | number> }) {
+  async cancelBookings(@Body() body: { ids: Array<string | number> }, @Req() req: any) {
     try {
       const ids = (body.ids || []).map(id => Number(id)).filter(n => !isNaN(n));
-      const result = await this.prisma.booking.deleteMany({
+      if (ids.length === 0) return { success: true, deleted: 0 };
+
+      // Load details for audit before deletion
+      const toDelete = await this.prisma.booking.findMany({
         where: { booking_id: { in: ids } },
+        select: { booking_id: true, room_id: true, booking_date: true, start_time: true, end_time: true },
       });
+
+      const result = await this.prisma.booking.deleteMany({ where: { booking_id: { in: ids } } });
+
+      // AUDIT: booking cancelled for each
+      const actorId = this.getActorId(req);
+      for (const b of toDelete) {
+        const timeSlot = `${b.booking_date} ${b.start_time}-${b.end_time}`;
+        await this.prisma.auditLog.create({
+          data: {
+            actorId,
+            action: 'BOOKING_CANCELLED',
+            target: String(b.booking_id),
+            metadata: { roomId: b.room_id, timeSlot },
+          },
+        });
+      }
+
       return { success: true, deleted: result.count };
     } catch (error) {
       console.error('Failed to cancel bookings:', error);
