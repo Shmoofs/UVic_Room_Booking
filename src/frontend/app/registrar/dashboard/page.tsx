@@ -7,6 +7,7 @@ import {
   CalendarDaysIcon,
   ChartBarIcon,
   UserGroupIcon,
+  SparklesIcon, // <-- 1. Import new icon
 } from '@heroicons/react/24/outline';
 
 // A reusable card component for the dashboard
@@ -75,6 +76,14 @@ export default function RegistrarDashboard() {
             description="View and manage user permissions and blocks."
             icon={UserGroupIcon}
             href="/registrar/users"
+          />
+
+          {/* ----- 2. ADD THIS NEW CARD ----- */}
+          <DashboardCard
+            title="Schedule Integrity"
+            description="Analyze and optimize room utilization to prevent waste."
+            icon={SparklesIcon}
+            href="/registrar/integrity"
           />
         </div>
       </main>

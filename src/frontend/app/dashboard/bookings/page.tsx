@@ -34,25 +34,24 @@ export default function RoomsPage() {
   const [filterDays, setFilterDays] = useState<string[]>([]);
   const [filterTime, setFilterTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
 
-  // ----- START: NEW BUILDING FILTER STATE -----
-  // Holds the master list of buildings from the API
+  // ----- START: BUILDING FILTER STATE -----
   const [allBuildings, setAllBuildings] = useState<string[]>([]);
-  // Holds the "draft" state from the checkboxes
   const [filterBuildings, setFilterBuildings] = useState<string[]>([]);
-  // Holds the "applied" state after clicking the button
   const [appliedBuildings, setAppliedBuildings] = useState<string[]>([]);
-  // ----- END: NEW BUILDING FILTER STATE -----
+  // ----- END: BUILDING FILTER STATE -----
 
   // BOOKING (modal) state — separate from filters
   const [bookingDays, setBookingDays] = useState<string[]>([]);
   const [bookingTime, setBookingTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
+  
+  // ----- *** NEW: ATTENDEES STATE *** -----
+  const [bookingAttendees, setBookingAttendees] = useState<string>('1');
 
-  // capacity filter state + controlled inputs (no drafts)
+  // capacity filter state
   const [minCapInput, setMinCapInput] = useState<string>('');
   const [maxCapInput, setMaxCapInput] = useState<string>('');
   const [minCapacity, setMinCapacity] = useState<number | undefined>(undefined);
   const [maxCapacity, setMaxCapacity] = useState<number | undefined>(undefined);
-  // ensure page state exists (used to reset to first page when applying filters)
   const [pageSize] = useState<number>(DEFAULT_PAGE_SIZE);
 
   const [roomsResp, setRoomsResp] = useState<RoomsResp>({ data: [], total: 0, page: 1, pageSize });
@@ -88,13 +87,11 @@ export default function RoomsPage() {
   }, []);
 
   // Build query params dynamically (don't use useMemo)
-  // We only send pagination, as filters are applied client-side.
   const buildQuery = () => {
     const p = new URLSearchParams();
     p.set('page', '1'); // Hardcoded to page 1
     p.set('pageSize', String(pageSize));
     // NOTE: Capacity and Building filters are applied CLIENT-SIDE
-    // because the backend /rooms endpoint doesn't support them.
     return p.toString();
   };
 
@@ -134,7 +131,7 @@ export default function RoomsPage() {
     return Array.from(map.values());
   };
 
-  // ----- NEW: useEffect to fetch building list -----
+  // ----- useEffect to fetch building list -----
   useEffect(() => {
     const fetchBuildings = async () => {
       try {
@@ -148,15 +145,12 @@ export default function RoomsPage() {
         }
       } catch (e) {
         console.error('Failed to load building list', e);
-        // Don't show a UI error, the filter just won't appear
       }
     };
     fetchBuildings();
-  }, []); // Empty dependency array, run once on mount
+  }, []);
 
   // Helper to fetch rooms from API and update state.
-  // ***** MODIFIED *****
-  // Now applies client-side filtering for capacity and buildings.
   const fetchRooms = async (signal?: AbortSignal) => {
     if (!API) {
       setError('Missing backend URL (NEXT_PUBLIC_API_URL)');
@@ -178,15 +172,12 @@ export default function RoomsPage() {
       const json = await res.json();
       const dataArr: Room[] = Array.isArray(json?.data) ? json.data : (Array.isArray(json) ? json : []);
 
-      // ----- START: CLIENT-SIDE FILTERING -----
-      
       // Filter 1: Capacity (using the 'applied' state)
       const capacityFilteredData = dataArr.filter(r =>
         (minCapacity === undefined || r.capacity >= minCapacity) &&
         (maxCapacity === undefined || r.capacity <= maxCapacity)
       );
 
-      // ***** THIS IS THE CORRECTED LOGIC *****
       // Filter 2: Buildings (using the 'applied' state)
       const buildingFilteredData = (appliedBuildings.length > 0)
         ? capacityFilteredData.filter(r => {
@@ -194,10 +185,7 @@ export default function RoomsPage() {
             return appliedBuildings.includes(roomCode); // Check if it's in the selected list
           })
         : capacityFilteredData;
-      // ***** END OF CORRECTED LOGIC *****
       
-      // ----- END: CLIENT-SIDE FILTERING -----
-
       const total = typeof json?.total === 'number' ? json.total : (buildingFilteredData.length || 0);
       const serverPage = typeof json?.page === 'number' ? json.page : 1;
       const serverPageSize = typeof json?.pageSize === 'number' ? json.pageSize : pageSize;
@@ -215,7 +203,6 @@ export default function RoomsPage() {
   };
 
   // Fetch rooms whenever page, filters or pageSize change
-  // Added appliedBuildings to dependency array
   useEffect(() => {
     const ac = new AbortController();
     fetchRooms(ac.signal);
@@ -223,7 +210,6 @@ export default function RoomsPage() {
   }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
 
   // listen for external events (cancels) so we can reload room availability immediately
-  // Added appliedBuildings to dependency array
   useEffect(() => {
     const handler = () => {
       const ac = new AbortController();
@@ -233,7 +219,6 @@ export default function RoomsPage() {
     return () => window.removeEventListener('roomsUpdated', handler);
   }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
 
-  // Now applies building filters as well
   const applyFilters = () => {
     const minV = Number.parseInt(minCapInput, 10);
     const maxV = Number.parseInt(maxCapInput, 10);
@@ -247,7 +232,6 @@ export default function RoomsPage() {
     setAppliedBuildings(filterBuildings);
   };
 
-  // Now clears building filters as well
   const clearFilters = () => {
     setMinCapInput('');
     setMaxCapInput('');
@@ -264,6 +248,7 @@ export default function RoomsPage() {
     setSelectedRoom(room);
     setBookingDays([]); // decoupled from filterDays
     setBookingTime({ start: '09:00', end: '10:00' }); // decoupled from filterTime
+    setBookingAttendees('1'); // <-- Reset attendees
     setShowConfirmModal(true);
   };
 
@@ -287,6 +272,19 @@ export default function RoomsPage() {
       return;
     }
 
+    // --- New validation for attendees ---
+    const attendeesNum = Number.parseInt(bookingAttendees, 10);
+    if (Number.isNaN(attendeesNum) || attendeesNum <= 0) {
+      alert('Please enter a valid number of attendees (1 or more).');
+      return;
+    }
+    if (attendeesNum > selectedRoom.capacity) {
+      if (!confirm(`Warning: Attendees (${attendeesNum}) exceeds room capacity (${selectedRoom.capacity}).\n\nDo you want to proceed anyway?`)) {
+        return;
+      }
+    }
+    // --- End of new validation ---
+
     let sessionUser: any = null;
     try {
       const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
@@ -299,6 +297,7 @@ export default function RoomsPage() {
       days: bookingDays,
       start_time: toHHMM(bookingTime.start),
       end_time: toHHMM(bookingTime.end),
+      attendees: attendeesNum, // <-- ADDED ATTENDEES
     };
 
     try {
@@ -565,7 +564,6 @@ export default function RoomsPage() {
         </div>
       </div>
 
-      {/* ----- START: NEW BUILDING FILTER ----- */}
       {/* FILTER: Building Codes */}
       {allBuildings.length > 0 && (
         <div className="mb-4">
@@ -589,7 +587,6 @@ export default function RoomsPage() {
           </div>
         </div>
       )}
-      {/* ----- END: NEW BUILDING FILTER ----- */}
 
       {/* FILTER: Capacity */}
       <div className="mb-4">
@@ -680,6 +677,22 @@ export default function RoomsPage() {
                 <p><strong>Room:</strong> {selectedRoom.name}</p>
                 <p><strong>Building:</strong> {selectedRoom.building}</p>
                 <p><strong>Capacity:</strong> {selectedRoom.capacity}</p>
+              </div>
+
+              {/* ----- *** NEW: ATTENDEES INPUT *** ----- */}
+              <div className="border-t pt-3">
+                <label className="block mb-2 font-semibold">
+                  Estimated Attendees:
+                  <input
+                    type="number"
+                    value={bookingAttendees}
+                    onChange={e => setBookingAttendees(e.target.value)}
+                    min="1"
+                    max={selectedRoom.capacity + 100} // Allow overbooking with warning
+                    className="border rounded p-2 mt-1 w-full"
+                    required
+                  />
+                </label>
               </div>
 
               <div className="border-t pt-3">
