@@ -250,6 +250,32 @@ export class RegistrarController {
     return { ok: true, deleted: mwId };
   }
 
+  /**
+   * NEW ENDPOINT (CORRECTED)
+   * Gets a unique, sorted list of all building codes
+   * by extracting the first 3 chars from the room 'name'.
+   */
+  @Get('rooms/buildings') // Correct Path: /registrar/rooms/buildings
+  async getBuildingCodes() {
+    // 1. Get all distinct room names
+    const rooms = await this.prisma.room.findMany({
+      select: {
+        name: true,
+      },
+      distinct: ['name'],
+    });
+
+    // 2. Extract first 3 chars from each name
+    const codes = rooms.map(room => room.name.substring(0, 3));
+
+    // 3. Get unique codes and sort them
+    const uniqueCodes = [...new Set(codes)];
+    uniqueCodes.sort();
+
+    // 4. Return the list
+    return uniqueCodes;
+  }
+
   @Get('bookings')
   async listBookings(
     @Query()

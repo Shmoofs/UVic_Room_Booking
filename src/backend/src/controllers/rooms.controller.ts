@@ -6,12 +6,38 @@ export class RoomsController {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * NEW ENDPOINT (CORRECTED)
+   * Gets a unique, sorted list of all building codes
+   * by extracting the first 3 chars from the room 'name'.
+   */
+  @Get('buildings') // Correct Path: /rooms/buildings
+  async getBuildingCodes() {
+    // 1. Get all distinct room names
+    const rooms = await this.prisma.room.findMany({
+      select: {
+        name: true,
+      },
+      distinct: ['name'],
+    });
+
+    // 2. Extract first 3 chars from each name
+    const codes = rooms.map(room => room.name.substring(0, 3));
+
+    // 3. Get unique codes and sort them
+    const uniqueCodes = [...new Set(codes)];
+    uniqueCodes.sort();
+
+    // 4. Return the list
+    return uniqueCodes;
+  }
+
+  /**
    * GET /rooms
    * Supports:
-   *  - minCapacity (optional)
-   *  - maxCapacity (optional)
-   *  - page (optional, default 1)
-   *  - pageSize (optional, default 10, capped at 100)
+   * - minCapacity (optional)
+   * - maxCapacity (optional)
+   * - page (optional, default 1)
+   * - pageSize (optional, default 10, capped at 100)
    *
    * Returns { data: Room[], total, page, pageSize }
    */

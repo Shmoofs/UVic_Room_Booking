@@ -189,7 +189,7 @@ export class StaffController {
       // Attempt update by numeric id
       if (!Number.isNaN(numericId) && (this as any).prisma?.booking?.update) {
         const updated = await (this as any).prisma.booking.update({
-          where: { id: numericId },
+          where: { booking_id: numericId },
           data: { status: 'CANCELLED' },
         });
         return { data: updated };
