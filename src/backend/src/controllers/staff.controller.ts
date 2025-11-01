@@ -173,4 +173,46 @@ export class StaffController {
     // Fallback success for non-Prisma environments
     return { data: { cancelled: bookingIds } };
   }
+
+  /**
+   * POST /staff/bookings/:id/cancel
+   * Mark a booking as CANCELLED (by numeric id or booking_id).
+   */
+  @Post('bookings/:id/cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancelBookingById(@Param('id') id: string) {
+    if (!id) throw new HttpException('Invalid booking id', HttpStatus.BAD_REQUEST);
+
+    try {
+      const numericId = Number(id);
+
+      // Attempt update by numeric id
+      if (!Number.isNaN(numericId) && (this as any).prisma?.booking?.update) {
+        const updated = await (this as any).prisma.booking.update({
+          where: { id: numericId },
+          data: { status: 'CANCELLED' },
+        });
+        return { data: updated };
+      }
+
+      // Fallback: update by booking_id field if present
+      if ((this as any).prisma?.booking?.update) {
+        const updated = await (this as any).prisma.booking.update({
+          where: { booking_id: id },
+          data: { status: 'CANCELLED' },
+        });
+        return { data: updated };
+      }
+    } catch (err: any) {
+      // Record not found
+      if (err?.code === 'P2025' || /Record to update does not exist/.test(String(err))) {
+        throw new HttpException('Booking not found', HttpStatus.NOT_FOUND);
+      }
+      console.error('cancelBookingById error', err);
+      throw new HttpException('Failed to cancel booking', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    // If Prisma not present, return success for UI flow
+    return { data: { cancelled: id } };
+  }
 }

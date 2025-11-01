@@ -6,6 +6,8 @@ import { AdminController } from './controllers/admin.controller';
 import { RegistrarController } from './controllers/registrar.controller';
 import { RoomsController } from './controllers/rooms.controller';
 import { StaffController } from './controllers/staff.controller';
+import { BookingsController } from './controllers/bookings.controller';
+import { PrismaService } from './prisma/prisma.service';
 
 @Module({
   imports: [
@@ -19,7 +21,8 @@ import { StaffController } from './controllers/staff.controller';
     RegistrarController,
     RoomsController,
     StaffController,
+    BookingsController,
   ],
-  providers: [],
+  providers: [PrismaService],
 })
 export class AppModule {}
