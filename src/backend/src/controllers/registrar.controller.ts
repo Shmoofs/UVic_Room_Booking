@@ -373,6 +373,25 @@ export class RegistrarController {
     return updated;
   }
 
+  // ***** START: NEW ENDPOINT *****
+  @Get('users')
+  async listUsers() {
+    const users = await this.prisma.user.findMany({
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        blocked: true,
+      },
+      orderBy: {
+        username: 'asc',
+      },
+    });
+    return { data: users };
+  }
+  // ***** END: NEW ENDPOINT *****
+
   @Post('users/:id/block')
   async blockUser(
     @Param('id') id: string,

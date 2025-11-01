@@ -28,6 +28,7 @@
     "prisma:seed": "node prisma/seed.js"
   },
   "dependencies": {
+    "@headlessui/react": "^2.2.9",
     "@nestjs/common": "^11.1.7",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.7",
