@@ -22,6 +22,85 @@ type AuditLog = {
   } | null;
 };
 
+// ----- 1. HELPER FUNCTION FOR "WHAT (ACTION)" COLUMN -----
+const formatAction = (action: string) => {
+  switch (action) {
+    case 'BOOKING_CREATED_STAFF':
+      return 'Created';
+    case 'BOOKING_DELETED_STAFF':
+      return 'Deleted';
+    case 'BOOKING_CANCELLED_STAFF':
+      return 'Cancelled';
+    case 'BOOKING_BULK_DELETE_STAFF':
+      return 'Deleted (Bulk)';
+    case 'CONFIG_UPDATED':
+      return 'Config Updated';
+    case 'USER_BLOCKED':
+      return 'User Blocked';
+    case 'BOOKING_STATUS_UPDATED':
+      return 'Booking Status';
+    default:
+      return action;
+  }
+};
+
+// ----- 2. HELPER FUNCTION FOR "DETAILS" COLUMN -----
+const formatDetails = (log: AuditLog) => {
+  const { metadata, action } = log;
+
+  // Default view (for CONFIG_UPDATED, etc.)
+  const defaultView = (
+    <pre className="whitespace-pre-wrap break-words font-mono text-xs bg-gray-50 p-2 rounded">
+      {JSON.stringify(metadata, null, 2)}
+    </pre>
+  );
+
+  if (!metadata) return defaultView;
+
+  try {
+    switch (action) {
+      case 'BOOKING_CREATED_STAFF':
+        // Metadata for this is the raw payload
+        return (
+          <div className="text-xs font-mono">
+            <div><strong>Room ID:</strong> {metadata.room_id}</div>
+            <div><strong>Days:</strong> {Array.isArray(metadata.days) ? metadata.days.join(', ') : metadata.days}</div>
+            <div><strong>Time:</strong> {metadata.start_time} - {metadata.end_time}</div>
+            <div><strong>For User:</strong> {metadata.user_id}</div>
+          </div>
+        );
+      
+      case 'BOOKING_DELETED_STAFF':
+      case 'BOOKING_CANCELLED_STAFF':
+        // These logs store the full booking object
+        const booking = metadata.deletedBooking || metadata.updatedBooking;
+        if (!booking) return defaultView;
+        return (
+          <div className="text-xs font-mono">
+            <div><strong>Room ID:</strong> {booking.room_id}</div>
+            <div><strong>Date:</strong> {booking.booking_date}</div>
+            <div><strong>Time:</strong> {booking.start_time} - {booking.end_time}</div>
+            <div><strong>User:</strong> {booking.user_id}</div>
+          </div>
+        );
+
+      case 'BOOKING_BULK_DELETE_STAFF':
+        return (
+          <div className="text-xs font-mono">
+            <div><strong>Cancelled IDs:</strong> {metadata.bookingIds?.join(', ') || 'N/A'}</div>
+          </div>
+        );
+
+      default:
+        return defaultView;
+    }
+  } catch (e) {
+    console.error("Failed to parse metadata", e, metadata);
+    return defaultView; // Fallback
+  }
+};
+
+
 export default function AdminAuditPage() {
   const router = useRouter();
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -155,30 +234,33 @@ export default function AdminAuditPage() {
                           {new Date(log.createdAt).toLocaleString()}
                         </span>
                       </td>
+                      
+                      {/* ----- MODIFIED "WHO" COLUMN ----- */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         {log.actor ? (
                           <div>
-                            <span className="text-sm font-medium text-gray-900">{log.actor.username}</span>
-                            <span className="text-xs text-gray-500 block">{log.actor.role}</span>
+                            <span className="text-sm font-medium text-gray-900">{log.actor.role}</span>
+                            <span className="text-xs text-gray-500 block font-mono">{log.actorId}</span>
                           </div>
                         ) : (
                           <span className="text-sm text-gray-400">System/Unknown</span>
                         )}
                       </td>
+
+                      {/* ----- MODIFIED "WHAT" COLUMN ----- */}
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="font-mono text-sm font-semibold text-gray-900 bg-gray-100 px-2 py-1 rounded">
-                          {log.action}
+                          {formatAction(log.action)}
                         </span>
                       </td>
+
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-mono">
                         {log.target}
                       </td>
+                      
+                      {/* ----- MODIFIED "DETAILS" COLUMN ----- */}
                        <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900 max-w-md overflow-auto">
-                          <pre className="whitespace-pre-wrap break-words font-mono text-xs bg-gray-50 p-2 rounded">
-                            {JSON.stringify(log.metadata, null, 2)}
-                          </pre>
-                        </div>
+                        {formatDetails(log)}
                       </td>
                     </tr>
                   ))}

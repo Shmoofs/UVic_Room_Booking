@@ -1,43 +1,83 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import React from 'react';
-import RegistrarGuard from '@/app/registrar/RegistrarGuard';
+import RoleGuard from '@/app/components/RoleGuard';
+import {
+  BuildingOfficeIcon,
+  CalendarDaysIcon,
+  ChartBarIcon,
+  UserGroupIcon,
+} from '@heroicons/react/24/outline';
 
-export default function RegistrarDashboardPage() {
+// A reusable card component for the dashboard
+function DashboardCard({
+  title,
+  description,
+  icon: Icon,
+  href,
+}: {
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  href: string;
+}) {
   const router = useRouter();
-
-  const cards = [
-    { id: 'rooms', title: 'Manage Rooms & Time Slots', desc: 'Create, edit or remove rooms and their available time slots.', href: '/registrar/rooms' },
-    { id: 'conflicts', title: 'Conflict Escalation', desc: 'View and resolve booking conflicts escalated for registrar attention.', href: '/registrar/conflicts' },
-    { id: 'analytics', title: 'Analytics', desc: 'Usage stats and trends to inform capacity and schedule decisions.', href: '/registrar/analytics' },
-    { id: 'integrity', title: 'Schedule Integrity', desc: 'Run integrity checks and repair overlapping or invalid bookings.', href: '/registrar/schedule' },
-  ];
-
   return (
-    <RegistrarGuard>
-      <main className="p-6 container mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">Registrar Dashboard</h1>
+    <button
+      onClick={() => router.push(href)}
+      className="group relative block rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-lg hover:border-blue-500"
+    >
+      <div className="flex items-start gap-4">
+        <span className="rounded-lg bg-blue-50 p-3 text-blue-600">
+          <Icon className="h-6 w-6" />
+        </span>
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900 group-hover:text-blue-600">
+            {title}
+          </h2>
+          <p className="mt-1 text-sm text-gray-600">{description}</p>
         </div>
+      </div>
+    </button>
+  );
+}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {cards.map(c => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => router.push(c.href)}
-              className="text-left bg-white border rounded-lg p-5 shadow-sm hover:shadow-md transition-shadow duration-150 flex flex-col justify-between h-32"
-            >
-              <div>
-                <div className="text-lg font-semibold mb-1">{c.title}</div>
-                <div className="text-sm text-gray-600">{c.desc}</div>
-              </div>
-              <div className="mt-3 text-sm text-indigo-600 font-medium">Open →</div>
-            </button>
-          ))}
+export default function RegistrarDashboard() {
+  return (
+    <RoleGuard allowedRoles={['REGISTRAR', 'STAFF']}>
+      <main className="p-6 max-w-6xl mx-auto">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Registrar Dashboard</h1>
+        <p className="text-gray-600 mb-8">
+          Manage system resources, bookings, and user access.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <DashboardCard
+            title="Room Maintenance"
+            description="Update room capacity and manage maintenance schedules."
+            icon={BuildingOfficeIcon}
+            href="/registrar/rooms"
+          />
+          <DashboardCard
+            title="Manage Bookings"
+            description="Approve, deny, or cancel active user bookings."
+            icon={CalendarDaysIcon}
+            href="/registrar/bookings"
+          />
+          <DashboardCard
+            title="Analytics"
+            description="View booking statistics and top-used rooms."
+            icon={ChartBarIcon}
+            href="/registrar/analytics"
+          />
+          <DashboardCard
+            title="User Management"
+            description="View and manage user permissions and blocks."
+            icon={UserGroupIcon}
+            href="/registrar/users"
+          />
         </div>
       </main>
-    </RegistrarGuard>
+    </RoleGuard>
   );
 }
