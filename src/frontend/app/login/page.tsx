@@ -10,7 +10,8 @@ const getRedirectUrl = (role: string) => {
     case 'ADMIN':
       return '/admin/dashboard';
     case 'REGISTRAR':
-      return '/registrar/overview';
+      // points to the registrar dashboard we created
+      return '/registrar/dashboard';
     case 'STAFF':
       return '/dashboard/bookings';
     default:
