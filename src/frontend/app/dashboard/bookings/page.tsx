@@ -34,6 +34,15 @@ export default function RoomsPage() {
   const [filterDays, setFilterDays] = useState<string[]>([]);
   const [filterTime, setFilterTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
 
+  // ----- START: NEW BUILDING FILTER STATE -----
+  // Holds the master list of buildings from the API
+  const [allBuildings, setAllBuildings] = useState<string[]>([]);
+  // Holds the "draft" state from the checkboxes
+  const [filterBuildings, setFilterBuildings] = useState<string[]>([]);
+  // Holds the "applied" state after clicking the button
+  const [appliedBuildings, setAppliedBuildings] = useState<string[]>([]);
+  // ----- END: NEW BUILDING FILTER STATE -----
+
   // BOOKING (modal) state — separate from filters
   const [bookingDays, setBookingDays] = useState<string[]>([]);
   const [bookingTime, setBookingTime] = useState<{ start: string; end: string }>({ start: '09:00', end: '10:00' });
@@ -79,17 +88,13 @@ export default function RoomsPage() {
   }, []);
 
   // Build query params dynamically (don't use useMemo)
-  // ***** FIX 1: Removed capacity filters from query *****
-  // We will filter client-side, as the original code did.
+  // We only send pagination, as filters are applied client-side.
   const buildQuery = () => {
     const p = new URLSearchParams();
-    // ensure current paging is sent to /rooms
     p.set('page', '1'); // Hardcoded to page 1
     p.set('pageSize', String(pageSize));
-    // Only include capacity filters when a positive number is set
-    // (REMOVED: Backend doesn't seem to support this, we will filter client-side)
-    // if (typeof minCapacity === 'number' && minCapacity > 0) p.set('minCapacity', String(minCapacity));
-    // if (typeof maxCapacity === 'number' && maxCapacity > 0) p.set('maxCapacity', String(maxCapacity));
+    // NOTE: Capacity and Building filters are applied CLIENT-SIDE
+    // because the backend /rooms endpoint doesn't support them.
     return p.toString();
   };
 
@@ -129,8 +134,29 @@ export default function RoomsPage() {
     return Array.from(map.values());
   };
 
+  // ----- NEW: useEffect to fetch building list -----
+  useEffect(() => {
+    const fetchBuildings = async () => {
+      try {
+        const route = getRoomsRoute(); // This will be '/rooms' or '/registrar/rooms'
+        const url = `${API}${route}/buildings`; // Matches the new backend endpoint
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error('Failed to fetch buildings');
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setAllBuildings(data);
+        }
+      } catch (e) {
+        console.error('Failed to load building list', e);
+        // Don't show a UI error, the filter just won't appear
+      }
+    };
+    fetchBuildings();
+  }, []); // Empty dependency array, run once on mount
+
   // Helper to fetch rooms from API and update state.
-  // ***** FIX 2: Added client-side filtering logic back in *****
+  // ***** MODIFIED *****
+  // Now applies client-side filtering for capacity and buildings.
   const fetchRooms = async (signal?: AbortSignal) => {
     if (!API) {
       setError('Missing backend URL (NEXT_PUBLIC_API_URL)');
@@ -151,21 +177,33 @@ export default function RoomsPage() {
 
       const json = await res.json();
       const dataArr: Room[] = Array.isArray(json?.data) ? json.data : (Array.isArray(json) ? json : []);
+
+      // ----- START: CLIENT-SIDE FILTERING -----
       
-      // ***** THIS IS THE ADDED LOGIC *****
-      // Filter the results client-side based on the current capacity state
-      const filteredData = dataArr.filter(r =>
+      // Filter 1: Capacity (using the 'applied' state)
+      const capacityFilteredData = dataArr.filter(r =>
         (minCapacity === undefined || r.capacity >= minCapacity) &&
         (maxCapacity === undefined || r.capacity <= maxCapacity)
       );
-      // ***** END OF ADDED LOGIC *****
 
-      const total = typeof json?.total === 'number' ? json.total : (filteredData.length || 0);
+      // ***** THIS IS THE CORRECTED LOGIC *****
+      // Filter 2: Buildings (using the 'applied' state)
+      const buildingFilteredData = (appliedBuildings.length > 0)
+        ? capacityFilteredData.filter(r => {
+            const roomCode = r.name.substring(0, 3); // Extract first 3 chars
+            return appliedBuildings.includes(roomCode); // Check if it's in the selected list
+          })
+        : capacityFilteredData;
+      // ***** END OF CORRECTED LOGIC *****
+      
+      // ----- END: CLIENT-SIDE FILTERING -----
+
+      const total = typeof json?.total === 'number' ? json.total : (buildingFilteredData.length || 0);
       const serverPage = typeof json?.page === 'number' ? json.page : 1;
       const serverPageSize = typeof json?.pageSize === 'number' ? json.pageSize : pageSize;
-      
-      // Set state with the *filtered* data
-      setRoomsResp({ data: filteredData, total, page: serverPage, pageSize: serverPageSize });
+
+      // Set state with the *final filtered* data
+      setRoomsResp({ data: buildingFilteredData, total, page: serverPage, pageSize: serverPageSize });
     } catch (e: any) {
       if (e?.name === 'AbortError') return;
       console.error('Failed to fetch rooms', e);
@@ -177,13 +215,15 @@ export default function RoomsPage() {
   };
 
   // Fetch rooms whenever page, filters or pageSize change
+  // Added appliedBuildings to dependency array
   useEffect(() => {
     const ac = new AbortController();
     fetchRooms(ac.signal);
     return () => ac.abort();
-  }, [pageSize, minCapacity, maxCapacity]); // This dependency array is now correct
+  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
 
   // listen for external events (cancels) so we can reload room availability immediately
+  // Added appliedBuildings to dependency array
   useEffect(() => {
     const handler = () => {
       const ac = new AbortController();
@@ -191,24 +231,32 @@ export default function RoomsPage() {
     };
     window.addEventListener('roomsUpdated', handler);
     return () => window.removeEventListener('roomsUpdated', handler);
-  }, [pageSize, minCapacity, maxCapacity]); // This also needs to update if filters change
+  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
 
+  // Now applies building filters as well
   const applyFilters = () => {
     const minV = Number.parseInt(minCapInput, 10);
     const maxV = Number.parseInt(maxCapInput, 10);
     const appliedMin = Number.isFinite(minV) && minV > 0 ? minV : undefined;
     const appliedMax = Number.isFinite(maxV) && maxV > 0 ? maxV : undefined;
 
-    // Just set the state. The useEffect will handle the fetching and filtering.
     setMinCapacity(appliedMin);
     setMaxCapacity(appliedMax);
+    
+    // Apply the building filter state
+    setAppliedBuildings(filterBuildings);
   };
 
+  // Now clears building filters as well
   const clearFilters = () => {
     setMinCapInput('');
     setMaxCapInput('');
     setMinCapacity(undefined);
     setMaxCapacity(undefined);
+
+    // Clear building filter state
+    setFilterBuildings([]);
+    setAppliedBuildings([]);
   };
 
   // Open confirmation modal (reset modal selections each time)
@@ -516,6 +564,32 @@ export default function RoomsPage() {
           </label>
         </div>
       </div>
+
+      {/* ----- START: NEW BUILDING FILTER ----- */}
+      {/* FILTER: Building Codes */}
+      {allBuildings.length > 0 && (
+        <div className="mb-4">
+          <div className="text-sm font-semibold mb-2">Select Buildings (Filters):</div>
+          <div className="flex flex-wrap gap-3">
+            {allBuildings.map(building => (
+              <label key={building} className="inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer hover:bg-gray-50">
+                <input
+                  type="checkbox"
+                  className="accent-indigo-600"
+                  checked={filterBuildings.includes(building)}
+                  onChange={() => {
+                    setFilterBuildings(prev =>
+                      prev.includes(building) ? prev.filter(b => b !== building) : [...prev, building]
+                    );
+                  }}
+                />
+                <span>{building}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* ----- END: NEW BUILDING FILTER ----- */}
 
       {/* FILTER: Capacity */}
       <div className="mb-4">
