@@ -44,6 +44,60 @@ export class AdminController {
     };
   }
 
+  /**
+   * NEW ENDPOINT FOR ROOM OVERVIEW
+   * Gets all rooms and their current booking status.
+   */
+  @Get('rooms/overview')
+  async getRoomOverview() {
+    // 1. Get current server date and time in YYYY-MM-DD and HH:mm format
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const today = `${y}-${m}-${d}`; // 'YYYY-MM-DD'
+
+    const h = String(now.getHours()).padStart(2, '0');
+    const min = String(now.getMinutes()).padStart(2, '0');
+    const timeNow = `${h}:${min}`; // 'HH:mm'
+
+    // 2. Find all room IDs that are currently booked
+    const activeBookings = await this.prisma.booking.findMany({
+      where: {
+        booking_date: today,
+        start_time: { lte: timeNow },
+        end_time: { gt: timeNow },
+        status: { not: 'CANCELLED' }, // Only count active bookings
+      },
+      select: {
+        room_id: true,
+      },
+      distinct: ['room_id'],
+    });
+
+    // Create a Set for fast lookups
+    const bookedRoomIds = new Set(activeBookings.map(b => b.room_id));
+
+    // 3. Get all rooms
+    const allRooms = await this.prisma.room.findMany({
+      select: {
+        room_id: true,
+        name: true,
+        building: true,
+        capacity: true,
+      },
+      orderBy: [{ building: 'asc' }, { name: 'asc' }],
+    });
+
+    // 4. Map rooms to include status
+    const roomsWithStatus = allRooms.map(room => ({
+      ...room,
+      status: bookedRoomIds.has(room.room_id) ? 'Booked' : 'Available',
+    }));
+
+    return { data: roomsWithStatus };
+  }
+
   @Get('config')
   async listConfigs() {
     const configs = await this.prisma.config.findMany({
