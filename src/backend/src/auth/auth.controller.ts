@@ -1,12 +1,16 @@
 import { BadRequestException, Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuthService } from './auth.service';
 
 type LoginDto = { username: string; password: string };
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auth: AuthService, // inject AuthService
+  ) {}
 
   @Post('login')
   async login(@Body() { username, password }: LoginDto) {
@@ -22,6 +26,9 @@ export class AuthController {
     if (!ok) throw new UnauthorizedException('Invalid credentials');
 
     const { password: _omit, ...safe } = user;
-    return { user: safe };
+
+    // Sign JWT and return with user
+    const token = await this.auth.signToken({ id: safe.id, role: safe.role });
+    return { user: safe, token };
   }
 }

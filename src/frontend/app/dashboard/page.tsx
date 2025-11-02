@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { apiFetch } from '@/app/lib/api';
 
 type BookingGroup = {
   group_id: string;
@@ -10,7 +11,7 @@ type BookingGroup = {
   days?: string[];
   start_time: string;
   end_time: string;
-  booking_ids?: Array<number|string>;
+  booking_ids?: Array<number | string>;
   status?: string;
 };
 
@@ -28,7 +29,7 @@ const toHHMM = (t: string) => {
   const [h = '00', m = '00'] = (t || '').split(':');
   return `${pad2(Number(h))}:${pad2(Number(m))}`;
 };
-const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dayNameFromDateStr = (dateStr: string) => {
   const d = new Date(`${dateStr}T00:00:00`);
   return DAY_NAMES[d.getDay()];
@@ -61,7 +62,6 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    // Load fresh on mount (don't clear here, let page.tsx handle session start)
     loadGroups();
     const handler = () => loadGroups();
     window.addEventListener('previousBookingsUpdated', handler);
@@ -72,38 +72,91 @@ export default function DashboardPage() {
   const API = process.env.NEXT_PUBLIC_API_URL ?? '';
   const cancelGroup = async (g: BookingGroup) => {
     if (!confirm(`Cancel booking for ${g.room?.name || 'this room'}?`)) return;
-
-    try {
-      if (API && g.booking_ids && g.booking_ids.length) {
-        // Try bulk cancel endpoint
-        const bulk = await fetch(`${API}/bookings/cancel`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ids: g.booking_ids }),
-        });
-
-        if (!bulk.ok) {
-          // Fallback: delete each booking individually
-          for (const id of g.booking_ids) {
-            try {
-              await fetch(`${API}/bookings/${id}`, { method: 'DELETE' });
-            } catch (err) {
-              console.error(`Failed to delete booking ${id}:`, err);
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.error('Failed to cancel bookings:', err);
-      alert('Failed to cancel booking. Please try again.');
+    if (!g.booking_ids || !g.booking_ids.length) {
+      alert('No booking ids to cancel');
       return;
     }
 
-    // Remove from frontend cache
-    const next = groups.filter(x => x.group_id !== g.group_id);
-    setGroups(next);
-    localStorage.setItem('previousBookings', JSON.stringify(next));
-    window.dispatchEvent(new Event('previousBookingsUpdated'));
+    // detect role from sessionUser
+    let sessionUser: any = null;
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
+      if (raw) sessionUser = JSON.parse(raw);
+    } catch {}
+    const role = sessionUser?.role ?? null;
+
+    // Try to call the correct bulk cancel route. some backends use /staff, /registrar or generic /bookings/cancel.
+    // We'll probe likely prefixes and payload shapes in order; if 404 returned we'll try next.
+    const prefixes = ['/staff', '/registrar', '']; // order of preference
+    let bulkSucceeded = false;
+    for (const prefix of prefixes) {
+      const url = `${API}${prefix ? prefix : ''}/bookings/cancel`;
+      try {
+        const body = prefix === '/staff' ? { bookingIds: g.booking_ids } : { ids: g.booking_ids };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          bulkSucceeded = true;
+          break;
+        }
+        // if 404, try next prefix; otherwise log and fall through to per-id fallback
+        const txt = await res.text().catch(() => '');
+        console.warn('Bulk cancel attempt failed', url, res.status, txt);
+        if (res.status === 404) continue;
+        // non-404 failure -> stop trying bulk
+        break;
+      } catch (e) {
+        console.warn('Bulk cancel request error', url, e);
+      }
+    }
+
+    // If bulk didn't succeed, try per-id best-effort cancellations
+    const failedIds: Array<number | string> = [];
+    if (!bulkSucceeded) {
+      for (const id of g.booking_ids) {
+        let ok = false;
+        // try role-specific per-id routes first
+        const perIdAttempts = [];
+        if (role === 'STAFF') perIdAttempts.push(`${API}/staff/bookings/${id}/cancel`);
+        perIdAttempts.push(`${API}/bookings/${id}/cancel`); // PATCH-like endpoint
+        perIdAttempts.push(`${API}/bookings/${id}`); // DELETE fallback
+
+        for (const u of perIdAttempts) {
+          try {
+            const method = u.endsWith('/cancel') ? 'POST' : (u.endsWith(String(id)) ? 'DELETE' : 'POST');
+            const res = await fetch(u, { method });
+            if (res.ok) { ok = true; break; }
+            const txt = await res.text().catch(() => '');
+            console.debug('Per-id attempt failed', u, method, res.status, txt);
+            if (res.status === 404) continue;
+          } catch (e) {
+            console.debug('Per-id request error', u, e);
+          }
+        }
+        if (!ok) failedIds.push(id);
+      }
+    }
+
+    if (failedIds.length) {
+      console.error('Failed to cancel booking ids:', failedIds);
+      alert(`Failed to cancel bookings: ${failedIds.join(', ')}. Check server logs / network tab for details.`);
+      return;
+    }
+
+    // Success: remove from frontend cache/state and notify other parts of the app
+    try {
+      const next = groups.filter(x => x.group_id !== g.group_id);
+      setGroups(next);
+      localStorage.setItem('previousBookings', JSON.stringify(next));
+      window.dispatchEvent(new Event('previousBookingsUpdated'));
+      window.dispatchEvent(new Event('roomsUpdated'));
+      alert('Booking cancelled');
+    } catch (e) {
+      console.warn('Failed to update previousBookings in localStorage', e);
+    }
   };
 
   return (

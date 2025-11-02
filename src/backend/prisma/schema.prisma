@@ -28,6 +28,7 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  blocked       Boolean   @default(false)
 
   // Relations
   bookings   Booking[]
@@ -85,16 +86,17 @@ model VerificationToken {
 }
 
 model Room {
-  room_id      Int @id @default(autoincrement())
-  name         String
-  building     String
-  capacity     Int
-  av_equipment String
-  location     String
-  url          String
+  room_id       Int      @id @default(autoincrement())
+  name          String
+  building      String
+  capacity      Int
+  av_equipment  String
+  location      String
+  url           String
+  isMaintenance Boolean  @default(false)
 
-  bookings            Booking[]
-  maintenanceWindows  MaintenanceWindow[]
+  bookings           Booking[]
+  maintenanceWindows MaintenanceWindow[] // NEW
 }
 
 model Booking {
@@ -120,6 +122,7 @@ model AuditLog {
   action    String
   target    String?
   metadata  Json?
+  ipAddress String?   // Optional - log source for security context
   createdAt DateTime @default(now())
 
   actor User? @relation(name: "UserAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
@@ -128,16 +131,24 @@ model AuditLog {
   @@index([actorId])
 }
 
+model Config {
+  key         String   @id
+  value       Json
+  description String?  // Optional human-readable note for Admin dashboard
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model MaintenanceWindow {
-  id        Int      @id @default(autoincrement())
-  room_id   Int
-  startsAt  DateTime
-  endsAt    DateTime
-  reason    String?  @default("")
+  id        String   @id @default(cuid())
+  roomId    Int
+  start     DateTime
+  end       DateTime
+  note      String?
+  createdBy String?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
-  room Room @relation(fields: [room_id], references: [room_id])
+  room Room @relation(fields: [roomId], references: [room_id], onDelete: Cascade)
 
-  @@index([room_id, startsAt, endsAt])
+  @@index([roomId])
 }
