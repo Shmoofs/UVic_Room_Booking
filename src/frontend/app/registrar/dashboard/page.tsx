@@ -7,7 +7,8 @@ import {
   CalendarDaysIcon,
   ChartBarIcon,
   UserGroupIcon,
-  SparklesIcon, // <-- 1. Import new icon
+  SparklesIcon,
+  ArrowRightOnRectangleIcon, // <-- 1. Import new icon
 } from '@heroicons/react/24/outline';
 
 // A reusable card component for the dashboard
@@ -44,13 +45,40 @@ function DashboardCard({
 }
 
 export default function RegistrarDashboard() {
+  const router = useRouter(); // <-- 2. Ensure router is here
+
+  // --- 3. ADD THIS SIGN-OUT FUNCTION ---
+  const handleSignOut = () => {
+    // Clear the user's session data
+    localStorage.removeItem('token');
+    localStorage.removeItem('sessionUser');
+    
+    // Redirect to the homepage
+    window.location.href = '/'; 
+  };
+  // --- END OF NEW FUNCTION ---
+
   return (
     <RoleGuard allowedRoles={['REGISTRAR', 'STAFF']}>
       <main className="p-6 max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Registrar Dashboard</h1>
-        <p className="text-gray-600 mb-8">
-          Manage system resources, bookings, and user access.
-        </p>
+        {/* --- 4. UPDATED THE HEADER --- */}
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Registrar Dashboard</h1>
+            <p className="text-gray-600">
+              Manage system resources, bookings, and user access.
+            </p>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center gap-2"
+          >
+            <ArrowRightOnRectangleIcon className="w-5 h-5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+        {/* --- END OF HEADER UPDATE --- */}
+
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <DashboardCard
@@ -77,8 +105,6 @@ export default function RegistrarDashboard() {
             icon={UserGroupIcon}
             href="/registrar/users"
           />
-
-          {/* ----- 2. ADD THIS NEW CARD ----- */}
           <DashboardCard
             title="Schedule Integrity"
             description="Analyze and optimize room utilization to prevent waste."
