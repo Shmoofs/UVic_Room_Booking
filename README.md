@@ -1,5 +1,10 @@
+# User Manual
+
+# Hand Over Documents
+
+
 # Scope-Changes document
-The scope changes document for Cycle 1 - Implementation 1 can be found in >>> docs >>> decisions .
+The scope changes document for Cycle 2- Implementation 1 can be found in >>> docs >>> decisions .
 
 # Running the Web App
 
@@ -23,15 +28,6 @@ The scope changes document for Cycle 1 - Implementation 1 can be found in >>> do
     
     3.1 open http://localhost:3000/ in a web browser (tested in chrome)
 
-
-
-
-
-# Accessing Design 1 Deliverables
-
-Design 1's deliverables are located in >>> Docs >>> PRD - Design 1.
-
-Our work has been split into multiple files within the PRD - Design 1 folder to prevent merge conflicts. You may notice that there are some very large commits. This is because we started working on the project before gitlab groups were made available. Future iterations will contain more commits.
 
 # Team Members
 
