@@ -86,12 +86,33 @@ export default function RoomsPage() {
     return () => window.removeEventListener('previousBookingsUpdated', handler);
   }, []);
 
+  // ----- MODIFIED FUNCTION -----
   // Build query params dynamically (don't use useMemo)
-  const buildQuery = () => {
+  const buildQuery = (
+    page: number,
+    pageSize: number,
+    filters: {
+      min?: number;
+      max?: number;
+      buildings?: string[];
+    },
+  ) => {
     const p = new URLSearchParams();
-    p.set('page', '1'); // Hardcoded to page 1
+    p.set('page', String(page));
     p.set('pageSize', String(pageSize));
-    // NOTE: Capacity and Building filters are applied CLIENT-SIDE
+
+    // Add filters if they are defined
+    if (filters.min) {
+      p.set('minCapacity', String(filters.min));
+    }
+    if (filters.max) {
+      p.set('maxCapacity', String(filters.max));
+    }
+    if (filters.buildings) {
+      // Add each building as a separate 'building' parameter
+      filters.buildings.forEach((b) => p.append('building', b));
+    }
+  
     return p.toString();
   };
 
@@ -101,6 +122,7 @@ export default function RoomsPage() {
       const raw = localStorage.getItem('sessionUser');
       if (!raw) return '/rooms';
       const user = JSON.parse(raw);
+      // --- THIS IS THE FIX FROM EARLIER ---
       if (user?.role === 'STAFF') return '/staff/rooms';
       return '/rooms';
     } catch {
@@ -135,8 +157,9 @@ export default function RoomsPage() {
   useEffect(() => {
     const fetchBuildings = async () => {
       try {
-        const route = getRoomsRoute(); // This will be '/rooms' or '/registrar/rooms'
-        const url = `${API}${route}/buildings`; // Matches the new backend endpoint
+        // --- THIS USES THE CORRECTED ROUTE ---
+        const route = getRoomsRoute(); // This will be '/staff/rooms'
+        const url = `${API}${route}/buildings`; // Calls /staff/rooms/buildings
         const res = await apiFetch(url);
         if (!res.ok) throw new Error('Failed to fetch buildings');
         const data = await res.json();
@@ -150,6 +173,7 @@ export default function RoomsPage() {
     fetchBuildings();
   }, []);
 
+  // ----- MODIFIED FUNCTION -----
   // Helper to fetch rooms from API and update state.
   const fetchRooms = async (signal?: AbortSignal) => {
     if (!API) {
@@ -160,7 +184,13 @@ export default function RoomsPage() {
     setLoadingRooms(true);
     setError(null);
     try {
-      const qs = buildQuery();
+      // Pass the filter state to buildQuery
+      const qs = buildQuery(1, pageSize, {
+        min: minCapacity,
+        max: maxCapacity,
+        buildings: appliedBuildings,
+      });
+
       const route = getRoomsRoute();
       const url = `${API}${route}${qs ? `?${qs}` : ''}`;
       const res = await apiFetch(url, signal ? { signal } : {});
@@ -172,26 +202,14 @@ export default function RoomsPage() {
       const json = await res.json();
       const dataArr: Room[] = Array.isArray(json?.data) ? json.data : (Array.isArray(json) ? json : []);
 
-      // Filter 1: Capacity (using the 'applied' state)
-      const capacityFilteredData = dataArr.filter(r =>
-        (minCapacity === undefined || r.capacity >= minCapacity) &&
-        (maxCapacity === undefined || r.capacity <= maxCapacity)
-      );
-
-      // Filter 2: Buildings (using the 'applied' state)
-      const buildingFilteredData = (appliedBuildings.length > 0)
-        ? capacityFilteredData.filter(r => {
-            const roomCode = r.name.substring(0, 3); // Extract first 3 chars
-            return appliedBuildings.includes(roomCode); // Check if it's in the selected list
-          })
-        : capacityFilteredData;
+      // --- CLIENT-SIDE FILTERING IS NOW REMOVED ---
       
-      const total = typeof json?.total === 'number' ? json.total : (buildingFilteredData.length || 0);
+      const total = typeof json?.total === 'number' ? json.total : 0;
       const serverPage = typeof json?.page === 'number' ? json.page : 1;
       const serverPageSize = typeof json?.pageSize === 'number' ? json.pageSize : pageSize;
 
-      // Set state with the *final filtered* data
-      setRoomsResp({ data: buildingFilteredData, total, page: serverPage, pageSize: serverPageSize });
+      // Set state with the data *directly* from the server
+      setRoomsResp({ data: dataArr, total, page: serverPage, pageSize: serverPageSize });
     } catch (e: any) {
       if (e?.name === 'AbortError') return;
       console.error('Failed to fetch rooms', e);
@@ -207,7 +225,7 @@ export default function RoomsPage() {
     const ac = new AbortController();
     fetchRooms(ac.signal);
     return () => ac.abort();
-  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
+  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]); // This dependency array is correct
 
   // listen for external events (cancels) so we can reload room availability immediately
   useEffect(() => {
@@ -217,7 +235,7 @@ export default function RoomsPage() {
     };
     window.addEventListener('roomsUpdated', handler);
     return () => window.removeEventListener('roomsUpdated', handler);
-  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]);
+  }, [pageSize, minCapacity, maxCapacity, appliedBuildings]); // This dependency array is correct
 
   const applyFilters = () => {
     const minV = Number.parseInt(minCapInput, 10);
