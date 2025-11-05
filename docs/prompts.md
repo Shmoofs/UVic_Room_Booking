@@ -737,3 +737,112 @@ export default function LoginButtons() {
     </>
   );
 }
+
+Maya - 
+can you edit this file to properly get buildings
+can you update this file to match buildings controller file
+can you edit this file to properly match the schema and handle bookings
+can you update this file to match the bookings.controller file
+can you update this file to properly match the rooms in the schema
+can you update this file to match the rooms.controller file
+can you edit this file to work with the other files in the backend directory
+can you create similar files for rooms and bookings that would have to go under the types folder
+can you edit this main file as the main entry point
+prisma shutdown hooks and express session both have errors. We dont need those
+can you update the "book a room page" to also show the capacity of each room
+can you update this to properly use the rooms controller to display the max capacity of each room
+
+is the current schema set up properly to allow for role based access? 
+now how do i update the login page to account for these users and passwords? I want to hard code in the username and password for the 3 types of users
+
+i am building a web application that will have role based access with these 3 roles. I already have these roles in my prisma schema and they each can login. but what needs to happen next is to seperate their privelegdes so when each user logs in they have different views and abilities
+
+: 4.1 Student Staff-side Feature References
+
+Sign in/out
+Availability search: filter by campus/building/room/date/time slot (with pagination if needed).
+Create/cancel bookings: clear success/failure messages (for example, failure due to time conflict).
+My bookings and history: view personal records; filter by time.
+for auth I am using Backend: Custom NestJS AuthController at POST /auth/login. Verifies username/password against Prisma DB using bcrypt, then returns the user JSON (no JWT/cookies).
+Frontend “session”: Stored in localStorage as sessionUser. Pages check this to allow/redirect., and "seed": "node prisma/seed.js" for data, and our pages for ui are typescript
+
+4.2 Registrar Feature References
+
+Classroom and time-slot maintenance: open hours, capacity, maintenance windows.
+Conflict escalation: inspect suspected abuse; manually release holds or block accounts (with audit trail).
+Basic analytics: at least one chart (for example, daily bookings, top N popular rooms).
+Manage schedule integrity: ensure that every room is maximized, so that if a staff member books the room, the room's capacity is maximized (to prevent half full rooms).
+
+
+4.3 Admin
+
+System config and audit: key operation logs (who, when, what) and a basic health page.
+
+currently all the features listed in the staff role are implement. but there is no seperation between each user type. there is a previous room bookings page to view past bookings, and a room booking page to view bookings (as well as a login page). i am usign co pilot to help me build this app. Can you give me step by step details on how to implement the admin and registrar features and seperate the web app to have different permissions for each role. please give a prompt in each step that I can give co-pilot to help create these new features
+
+Update my schema.prisma so the Role enum has only these values: STAFF, REGISTRAR, and ADMIN.
+Ensure the User model has a role field that defaults to STAFF.
+In my NestJS backend, modify auth.module.ts to import and configure the JwtModule from @nestjs/jwt using an environment variable JWT_SECRET and a 1 hour expiry.
+Export the JwtModule so other modules can use it.
+
+In auth.service.ts, inject JwtService and create a new method signToken(user) that returns a signed JWT with { userId, role }.
+Update the login or validateUser logic to use this method.
+In auth.controller.ts, after verifying username and password, call authService.signToken(user) and return { user, token } instead of only the user JSON.
+
+Create a new file jwt.strategy.ts that defines a JwtStrategy using passport-jwt.
+Extract the token from the Authorization header (Bearer token), validate it with the same JWT_SECRET, and attach { userId, role } to req.user.
+Create jwt-auth.guard.ts that extends AuthGuard('jwt') from @nestjs/passport.
+This guard will protect routes that require authentication.
+Add roles.decorator.ts with a @Roles(...roles: string[]) decorator using Nest’s SetMetadata.
+Then create roles.guard.ts that implements CanActivate, reads required roles from metadata, and compares them to req.user.role.
+Throw ForbiddenException if the user lacks permission.
+In my controllers (e.g., AdminController, RegistrarController, etc.), import UseGuards(JwtAuthGuard, RolesGuard) and add @Roles('ADMIN') or @Roles('REGISTRAR') as appropriate.
+Create a new file admin.controller.ts in my NestJS backend.
+Add a controller with base route @Controller('admin').
+Import UseGuards, JwtAuthGuard, RolesGuard, and @Roles('ADMIN') decorator.
+Add a simple GET /admin/test route that returns { message: 'Admin route working' } to confirm access control.
+n AdminController, add a GET /admin/health endpoint.
+Use this.prisma (PrismaService) to run a simple query like SELECT 1 to verify DB connectivity.
+Return { ok: true, db: 'ok', timestamp: new Date() } on success and an error object if it fails.
+Protect this route with JwtAuthGuard and RolesGuard using @Roles('ADMIN').
+In AdminController, add a GET /admin/audit endpoint that returns recent audit logs.
+Support optional ?page= and ?per= query parameters for pagination.
+Use Prisma to query auditLog ordered by createdAt desc
+Extend the /admin/audit endpoint so it can filter by actorId, action, or date range via query params (?actorId=...&action=...&start=...&end=...).
+Build a Prisma where object dynamically based on which filters are present.
+Return both the logs and a total count.
+In AdminController, add two endpoints:
+
+GET /admin/config — returns current config values (stub with a simple object for now).
+
+POST /admin/config — accepts JSON body { key, value } and stores it in a SystemConfig table if it exists (create table if missing).
+Both routes protected by JwtAuthGuard, RolesGuard, and @Roles('ADMIN').
+Register AdminController in the module that sets up your routes (for example, app.module.ts or a new admin.module.ts).
+Make sure PrismaService is available and that the module imports AuthModule so the guards can resolve.
+
+Create a React AuthContext with login(credentials) that calls /auth/login and stores { user, token }. Create ProtectedRoute and RoleRoute components that only render children when user exists and user.role is in allowed roles. Add an Unauthorized page
+
+
+i want users to be able to filter by the first 3 characters of the "room" column from the data base BWC A104 – Lecture theatre. so in this case, i want to extract BWC. This allows users to search based on the building code. This ideally is a drop down list of all the building codes they can do a select check box on (can do multi select) how do i do this? my prisma schema is:
+
+the building column is different then the actual building code i want to fiter by. the building code is the first 3 characters in the Rooms column. example in the rooms column it says: BWC A104 – Lecture theatre, the buildign code should be extracted from that to get BWC. this should be repeated with allt he rooms and then the user can filter by building code
+
+Transform the Admin Config page into a Room Overview page:
+Show all rooms (name, building, capacity).
+For each room, show status: “Booked” or “Available” based on whether it has an active booking.
+Optionally allow filtering or sorting later. the current page looks like: 'use client'
+
+Create a new page (using same design patters and buttons as the admin pages) /registrar/dashboard that displays an overview for the registrar.
+Include quick navigation cards or buttons for: “Manage Rooms & Time Slots”,“Conflict Escalation”,“Analytics”,“Schedule Integrity”
+
+Each button should navigate to its respective page (/registrar/rooms, /registrar/conflicts, etc.).
+
+In the audit log file, in the What (Action) column can you change BOOKING_BULK_DELETE_STAFF to Deleted, and BOOKING_CREATED_STAFF to Created. And in the Who (Actor) column it should say ROLE and userID, example STAFF and their id. And in the Details column it should say the Room name, time and days for the created/deleted booking
+
+can you create the page for analytics. it should show Basic analytics: at least one chart (for example, daily bookings, top N popular rooms).
+
+the next functionality i want is Conflict escalation: inspect suspected abuse; manually release holds or block accounts (with audit trail).
+
+New page for: Manage schedule integrity: ensure that every room is maximized, so that if a staff member books the room, the room's capacity is maximized (to prevent half full rooms).
+
+this we will need to access the staff booking page, so that a staff can input the estimated total number of students. then this can be accessed and reviewed by registar
