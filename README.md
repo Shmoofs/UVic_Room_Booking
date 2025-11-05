@@ -9,7 +9,7 @@ The scope changes document for Cycle 1 - Implementation 1 can be found in >>> do
 
     1.2 run: npm i
     
-    1.3 run: npm run start
+    1.3 run: npm run start:dev
 
 2. Start Front-end
     
