@@ -221,9 +221,8 @@ export default function DashboardPage() {
       alert("Please select a reason for cancellation.");
       return;
     }
-    const g = bookingToCancel;
 
-    if (!g.booking_ids || !g.booking_ids.length) {
+    if (!bookingToCancel.booking_ids || !bookingToCancel.booking_ids.length) {
       alert("No booking ids to cancel");
       closeModal(); // Close modal even if error
       return;
@@ -248,8 +247,11 @@ export default function DashboardPage() {
         // --- ADD REASON TO BODY ---
         const body =
           prefix === "/staff"
-            ? { bookingIds: g.booking_ids, reason: selectedReason }
-            : { ids: g.booking_ids, reason: selectedReason };
+            ? {
+                bookingIds: bookingToCancel.booking_ids,
+                reason: selectedReason,
+              }
+            : { ids: bookingToCancel.booking_ids, reason: selectedReason };
 
         const res = await fetch(url, {
           method: "POST",
@@ -271,7 +273,7 @@ export default function DashboardPage() {
 
     const failedIds: Array<number | string> = [];
     if (!bulkSucceeded) {
-      for (const id of g.booking_ids) {
+      for (const id of bookingToCancel.booking_ids) {
         let ok = false;
         const perIdAttempts = [];
         if (role === "STAFF")
