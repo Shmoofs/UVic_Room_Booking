@@ -2,6 +2,7 @@ import { BadRequestException, Body, Controller, Post, UnauthorizedException } fr
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
+import { Public } from './public.decorator';
 
 type LoginDto = { username: string; password: string };
 
@@ -12,6 +13,7 @@ export class AuthController {
     private readonly auth: AuthService, // inject AuthService
   ) {}
 
+  @Public()
   @Post('login')
   async login(@Body() { username, password }: LoginDto) {
     if (!username || !password) throw new BadRequestException('Username and password required');
