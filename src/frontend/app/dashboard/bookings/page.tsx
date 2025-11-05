@@ -95,13 +95,13 @@ export default function RoomsPage() {
     return p.toString();
   };
 
-  // determine route based on user role (STAFF uses registrar routes)
+  // determine route based on user role (STAFF uses staff routes)
   const getRoomsRoute = () => {
     try {
       const raw = localStorage.getItem('sessionUser');
       if (!raw) return '/rooms';
       const user = JSON.parse(raw);
-      if (user?.role === 'STAFF') return '/registrar/rooms';
+      if (user?.role === 'STAFF') return '/staff/rooms';
       return '/rooms';
     } catch {
       return '/rooms';
