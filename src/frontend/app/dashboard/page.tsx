@@ -1,359 +1,253 @@
-'use client';
+"use client";
 
-import { useEffect, useState, Fragment } from 'react';
-import { apiFetch } from '@/app/lib/api';
+import { useEffect, useState } from "react";
+import { Calendar, dateFnsLocalizer, Views } from "react-big-calendar";
+import { format } from "date-fns/format";
+import { parse } from "date-fns/parse";
+import { startOfWeek } from "date-fns/startOfWeek";
+import { getDay } from "date-fns/getDay";
+import { enUS } from "date-fns/locale/en-US";
+import "react-big-calendar/lib/css/react-big-calendar.css";
+import { apiFetch } from "@/app/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-// --- TYPE DEFINITIONS (Unchanged) ---
-type BookingGroup = {
-  group_id: string;
-  room_id: number;
-  room: { name: string; building: string; capacity: number };
-  dates?: string[];
-  days?: string[];
-  start_time: string;
-  end_time: string;
-  booking_ids?: Array<number | string>;
-  status?: string;
-};
+const locales = { "en-US": enUS };
+const localizer = dateFnsLocalizer({
+  format,
+  parse,
+  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 0 }), // Sunday
+  getDay,
+  locales,
+});
 
-type LegacyBooking = {
+// --- TYPE DEFINITIONS ---
+type Booking = {
   booking_id: number | string;
   room_id: number;
   booking_date: string;
   start_time: string;
   end_time: string;
+  status?: string;
   room: { name: string; building: string; capacity: number };
 };
 
-// --- HELPER FUNCTIONS (Unchanged) ---
-const pad2 = (n: number) => String(n).padStart(2, '0');
-const toHHMM = (t: string) => {
-  const [h = '00', m = '00'] = (t || '').split(':');
-  return `${pad2(Number(h))}:${pad2(Number(m))}`;
-};
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const dayNameFromDateStr = (dateStr: string) => {
-  const d = new Date(`${dateStr}T00:00:00`);
-  return DAY_NAMES[d.getDay()];
-};
-
-// --- CALENDAR COMPONENT (Unchanged) ---
-const CALENDAR_HOURS = Array.from({ length: 24 }, (_, i) => i);
-const COLOR_CLASSES = [
-  'bg-blue-100 border-blue-300 text-blue-800',
-  'bg-green-100 border-green-300 text-green-800',
-  'bg-yellow-100 border-yellow-300 text-yellow-800',
-  'bg-purple-100 border-purple-300 text-purple-800',
-  'bg-pink-100 border-pink-300 text-pink-800',
-  'bg-indigo-100 border-indigo-300 text-indigo-800',
-  'bg-teal-100 border-teal-300 text-teal-800',
-];
-const simpleHash = (str: string) => {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
-  }
-  return Math.abs(hash);
-};
-const formatHour = (hour: number) => {
-  if (hour === 0) return '12:00 AM';
-  if (hour === 12) return '12:00 PM';
-  if (hour < 12) return `${hour}:00 AM`;
-  return `${hour - 12}:00 PM`;
-};
-
-function BookingCalendar({ groups }: { groups: BookingGroup[] }) {
-  // ... (This component's code is unchanged from the previous step)
-  return (
-    <div className="border border-gray-300 shadow-sm rounded-lg overflow-auto max-h-[75vh] relative">
-      <div className="grid grid-cols-[minmax(6rem,auto)_repeat(7,minmax(10rem,1fr))]">
-        <div className="p-2 text-xs font-semibold text-gray-600 border-b border-r border-gray-300 bg-gray-100/95 backdrop-blur-sm text-right sticky top-0 left-0 z-20">
-          Time
-        </div>
-        {DAY_NAMES.map((day) => (
-          <div
-            key={day}
-            className="p-2 text-sm font-semibold text-gray-700 text-center border-b border-r border-gray-300 bg-gray-100/95 backdrop-blur-sm sticky top-0 z-10 last:border-r-0"
-          >
-            {day}
-          </div>
-        ))}
-        {CALENDAR_HOURS.map((hour) => (
-          <Fragment key={hour}>
-            <div className="p-2 text-xs text-gray-500 text-right border-b border-r border-gray-300 h-20 sticky left-0 z-10 bg-gray-50/95 backdrop-blur-sm">
-              {formatHour(hour)}
-            </div>
-            {DAY_NAMES.map((day) => (
-              <div
-                key={day}
-                className="relative border-b border-r border-gray-300 last:border-r-0 min-h-[5rem]"
-              >
-                {groups
-                  .filter(
-                    (g) =>
-                      g.days?.includes(day) &&
-                      parseInt(g.start_time.split(':')[0]) === hour
-                  )
-                  .map((g, index) => {
-                    const startMin = parseInt(g.start_time.split(':')[1] || '0');
-                    const endHour = parseInt(g.end_time.split(':')[0]);
-                    const endMin = parseInt(g.end_time.split(':')[1] || '0');
-                    const startTotalMin = hour * 60 + startMin;
-                    const endTotalMin = endHour * 60 + endMin;
-                    const durationInMin = endTotalMin - startTotalMin;
-                    if (durationInMin <= 0) return null;
-                    const topPercent = (startMin / 60) * 100;
-                    const heightPercent = (durationInMin / 60) * 100;
-                    const colorClass =
-                      COLOR_CLASSES[simpleHash(g.group_id) % COLOR_CLASSES.length];
-                    return (
-                      <div
-                        key={g.group_id}
-                        className={`absolute z-10 p-1 rounded border text-[10px] leading-tight overflow-hidden ${colorClass}`}
-                        style={{
-                          top: `${topPercent}%`,
-                          height: `${heightPercent}%`,
-                          left: `${index * 10}%`,
-                          right: '0.125rem',
-                          width: `${100 - index * 10}%`,
-                        }}
-                      >
-                        <div className="font-semibold">{g.room.name}</div>
-                        <div className="opacity-80">{g.room.building}</div>
-                      </div>
-                    );
-                  })}
-              </div>
-            ))}
-          </Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// --- NEW CANCELLATION REASONS ---
-const CANCELLATION_REASONS = [
-  'Time conflict',
-  'No longer needed',
-  'Booked in error',
-  'Meeting cancelled',
-  'Other',
-];
-
-// --- MAIN DASHBOARD PAGE (Modified) ---
+// --- MAIN DASHBOARD PAGE ---
 export default function DashboardPage() {
-  const [groups, setGroups] = useState<BookingGroup[]>([]);
-  
-  // --- NEW STATE for Modal ---
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedReason, setSelectedReason] = useState('');
-  const [bookingToCancel, setBookingToCancel] = useState<BookingGroup | null>(null);
+  const [selectedReason, setSelectedReason] = useState("");
+  const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
+  const [calendarView, setCalendarView] = useState<"week" | "month">("week");
 
-  const loadGroups = () => {
-    // ... (Your existing loadGroups logic is unchanged)
-    const raw = JSON.parse(localStorage.getItem('previousBookings') || '[]');
-    const normalized: BookingGroup[] = raw.map((item: any): BookingGroup => {
-      if (Array.isArray(item?.dates) || Array.isArray(item?.days)) {
-        return item as BookingGroup;
-      }
-      const legacy = item as LegacyBooking;
-      return {
-        group_id: String(legacy.booking_id ?? `${legacy.room_id}-${legacy.booking_date}-${legacy.start_time}`),
-        room_id: legacy.room_id,
-        room: legacy.room,
-        dates: [legacy.booking_date],
-        days: [dayNameFromDateStr(legacy.booking_date)],
-        start_time: toHHMM(legacy.start_time),
-        end_time: toHHMM(legacy.end_time),
-        booking_ids: [legacy.booking_id],
-        status: 'PENDING',
-      };
-    });
-    setGroups(normalized);
-  };
+  // Get user id from session/localStorage (adapt as needed)
+  let userId: string | null = null;
+  if (typeof window !== "undefined") {
+    try {
+      userId =
+        JSON.parse(localStorage.getItem("sessionUser") || "{}")?.userId ||
+        JSON.parse(localStorage.getItem("sessionUser") || "{}")?.id ||
+        null;
+    } catch {}
+  }
 
+  // --- FETCH bookings from API ---
   useEffect(() => {
-    // ... (Your existing useEffect logic is unchanged)
-    loadGroups();
-    const handler = () => loadGroups();
-    window.addEventListener('previousBookingsUpdated', handler);
-    return () => window.removeEventListener('previousBookingsUpdated', handler);
-  }, []);
+    if (!userId) return;
+    async function fetchBookings() {
+      try {
+        const res = await apiFetch(`${API_BASE}/staff/bookings/user/${userId}`);
+        const json = await res.json();
+        if (res.ok) setBookings(json.data || []);
+        else setBookings([]);
+      } catch (e) {
+        setBookings([]);
+        console.error("Failed to fetch bookings:", e);
+      }
+    }
+    fetchBookings();
+  }, [userId]);
 
-  // --- NEW Modal Control Functions ---
-  const openCancelModal = (g: BookingGroup) => {
-    setBookingToCancel(g);
-    setSelectedReason(''); // Reset reason
+  // --- Modal Functions (unchanged) ---
+  const openCancelModal = (b: Booking) => {
+    setBookingToCancel(b);
+    setSelectedReason("");
     setIsModalOpen(true);
   };
-
   const closeModal = () => {
     setIsModalOpen(false);
     setBookingToCancel(null);
-    setSelectedReason('');
+    setSelectedReason("");
   };
 
-  // --- MODIFIED Cancel Function ---
-  // This function is now called by the modal's "Confirm" button
+  // --- Handle Cancel ---
   const handleConfirmCancel = async () => {
-    // Get the booking and reason from state
     if (!bookingToCancel || !selectedReason) {
-      alert('Please select a reason for cancellation.');
+      alert("Please select a reason for cancellation.");
       return;
     }
-    const g = bookingToCancel;
-
-    if (!g.booking_ids || !g.booking_ids.length) {
-      alert('No booking ids to cancel');
-      closeModal(); // Close modal even if error
-      return;
-    }
-
-    const API = API_BASE;
-    let sessionUser: any = null;
+    let ok = false;
     try {
-      const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
-      if (raw) sessionUser = JSON.parse(raw);
-    } catch {}
-    const role = sessionUser?.role ?? null;
-
-    const prefixes = ['/staff', '/registrar', ''];
-    let bulkSucceeded = false;
-    for (const prefix of prefixes) {
-      const url = `${API}${prefix ? prefix : ''}/bookings/cancel`;
-      try {
-        // --- ADD REASON TO BODY ---
-        const body = prefix === '/staff' 
-          ? { bookingIds: g.booking_ids, reason: selectedReason } 
-          : { ids: g.booking_ids, reason: selectedReason };
-          
-        const res = await apiFetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (res.ok) {
-          bulkSucceeded = true;
-          break;
-        }
-        const txt = await res.text().catch(() => '');
-        console.warn('Bulk cancel attempt failed', url, res.status, txt);
-        if (res.status === 404) continue;
-        break;
-      } catch (e) {
-        console.warn('Bulk cancel request error', url, e);
-      }
-    }
-
-    const failedIds: Array<number | string> = [];
-    if (!bulkSucceeded) {
-      for (const id of g.booking_ids) {
-        let ok = false;
-        const perIdAttempts: Array<{ url: string; method: 'POST' | 'DELETE' }> = [];
-        if (role === 'STAFF') perIdAttempts.push({ url: `${API}/staff/bookings/${id}/cancel`, method: 'POST' });
-        perIdAttempts.push({ url: `${API}/bookings/${id}/cancel`, method: 'POST' });
-        perIdAttempts.push({ url: `${API}/bookings/${id}`, method: 'DELETE' });
-
-        for (const attempt of perIdAttempts) {
-          try {
-            const res = await apiFetch(attempt.url, { method: attempt.method });
-            if (res.ok) { ok = true; break; }
-            const txt = await res.text().catch(() => '');
-            console.debug('Per-id attempt failed', attempt.url, attempt.method, res.status, txt);
-            if (res.status === 404) continue;
-          } catch (e) {
-            console.debug('Per-id request error', attempt.url, e);
-          }
-        }
-        if (!ok) failedIds.push(id);
-      }
-    }
-
-    if (failedIds.length) {
-      console.error('Failed to cancel booking ids:', failedIds);
-      alert(`Failed to cancel bookings: ${failedIds.join(', ')}. Check server logs / network tab for details.`);
-      closeModal(); // Close modal on failure
-      return;
-    }
-
-    try {
-      const next = groups.filter(x => x.group_id !== g.group_id);
-      setGroups(next);
-      localStorage.setItem('previousBookings', JSON.stringify(next));
-      window.dispatchEvent(new Event('previousBookingsUpdated'));
-      window.dispatchEvent(new Event('roomsUpdated'));
-      alert('Booking cancelled');
-      closeModal(); // Close modal on success
+      const res = await apiFetch(
+        `${API_BASE}/staff/bookings/${bookingToCancel.booking_id}/cancel`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: selectedReason }),
+        },
+      );
+      ok = res.ok;
     } catch (e) {
-      console.warn('Failed to update previousBookings in localStorage', e);
-      closeModal(); // Close modal even if storage fails
+      ok = false;
     }
+    if (!ok) {
+      alert("Failed to cancel booking. Try again!");
+      closeModal();
+      return;
+    }
+    setBookings((prev) =>
+      prev.filter((b) => b.booking_id !== bookingToCancel.booking_id),
+    );
+    alert("Booking cancelled");
+    closeModal();
   };
 
+  // --- Prepare events for react-big-calendar ---
+  const calendarEvents = bookings.map((b) => {
+    // Example: booking_date: "2024-07-05", start_time: "14:30", end_time: "15:30"
+    const start = new Date(`${b.booking_date}T${b.start_time}:00`);
+    const end = new Date(`${b.booking_date}T${b.end_time}:00`);
+    return {
+      id: b.booking_id,
+      title: b.room?.name
+        ? `${b.room.name} (${b.room.building})`
+        : `Room ${b.room_id}`,
+      start,
+      end,
+      resource: b,
+    };
+  });
+
+  // --- Calendar Toolbar / View Switch ---
+  // function CalendarViewSwitch({
+  //   view,
+  //   onChange,
+  // }: {
+  //   view: string;
+  //   onChange: (view: "week" | "month") => void;
+  // }) {
+  //   return (
+  //     <div className="mb-2 flex gap-2">
+  //       <button
+  //         type="button"
+  //         className={`px-3 py-1 rounded ${view === "week" ? "bg-blue-600 text-white" : "bg-gray-200"}`}
+  //         onClick={() => onChange("week")}
+  //       >
+  //         Week view
+  //       </button>
+  //       <button
+  //         type="button"
+  //         className={`px-3 py-1 rounded ${view === "month" ? "bg-blue-600 text-white" : "bg-gray-200"}`}
+  //         onClick={() => onChange("month")}
+  //       >
+  //         Month view
+  //       </button>
+  //     </div>
+  //   );
+  // }
+  const [calendarDate, setCalendarDate] = useState<Date>(new Date());
 
   return (
     <main className="p-6">
       <h1 className="text-2xl font-bold mb-4">Your Bookings</h1>
 
-      {/* --- BOOKINGS TABLE (Button onClick is updated) --- */}
-      <div className="overflow-x-auto rounded border border-gray-200">
-        <table className="min-w-full divide-y divide-gray-200">
-          {/* ... thead ... (unchanged) */}
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Room</th>
-              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Day(s) of Week</th>
-              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Time</th>
-              <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {/* ... (empty state unchanged) ... */}
-            {groups.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-sm text-gray-500">No bookings yet.</td>
-              </tr>
-            )}
-            {groups.map(g => (
-              <tr key={g.group_id}>
-                {/* ... (other tds unchanged) ... */}
-                <td className="px-4 py-2 text-sm text-gray-900">
-                  <div className="font-medium">{g.room?.name || `Room ${g.room_id}`}</div>
-                  <div className="text-gray-500">{g.room?.building}</div>
-                </td>
-                <td className="px-4 py-2 text-sm text-gray-900">
-                  {Array.isArray(g.days) && g.days.length
-                    ? g.days.join(', ')
-                    : (Array.isArray(g.dates) ? Array.from(new Set(g.dates.map(dayNameFromDateStr))).join(', ') : '-')}
-                </td>
-                <td className="px-4 py-2 text-sm text-gray-900">
-                  {toHHMM(g.start_time)}–{toHHMM(g.end_time)}
-                </td>
-                <td className="px-4 py-2 text-sm">
-                  {/* --- UPDATED BUTTON --- */}
-                  <button
-                    onClick={() => openCancelModal(g)}
-                    className="px-3 py-1.5 rounded bg-red-500 text-white hover:bg-red-600"
-                  >
-                    Cancel booking
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Responsive grid: This changes how the Calendar and the booking table look depending on browser width */}
+      <div className="flex flex-col gap-8 lg:flex-row">
+        {/* --- CALENDAR VIEW: React Big Calendar --- */}
+        <div className="lg:w-2/3">
+          <div className="bg-white rounded border border-gray-200 p-2 h-[400px] sm:h-[500px] lg:h-[700px]">
+            <Calendar
+              localizer={localizer}
+              events={calendarEvents}
+              startAccessor="start"
+              endAccessor="end"
+              views={["week", "month"]}
+              view={calendarView}
+              onView={(view) => setCalendarView(view as any)}
+              defaultView="week"
+              date={calendarDate}
+              onNavigate={(date) => setCalendarDate(date)}
+              style={{ height: "100%" }}
+              eventPropGetter={(event) => ({
+                className: "bg-blue-100 border-blue-300 text-blue-900",
+                style: { borderLeft: "4px solid #1e40af", fontWeight: 500 },
+              })}
+            />
+          </div>
+        </div>
+
+        {/* --- BOOKINGS TABLE --- */}
+        <div className="lg:w-1/3">
+          <div className="overflow-x-auto rounded border border-gray-200">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    Room
+                  </th>
+                  <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    Date
+                  </th>
+                  <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    Time
+                  </th>
+                  <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {bookings.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-4 py-6 text-center text-sm text-gray-500"
+                    >
+                      No bookings yet.
+                    </td>
+                  </tr>
+                )}
+                {bookings.map((b) => (
+                  <tr key={b.booking_id}>
+                    <td className="px-4 py-2 text-sm text-gray-900">
+                      <div className="font-medium">
+                        {b.room?.name || `Room ${b.room_id}`}
+                      </div>
+                      <div className="text-gray-500">{b.room?.building}</div>
+                    </td>
+                    <td className="px-4 py-2 text-sm text-gray-900">
+                      {b.booking_date}
+                    </td>
+                    <td className="px-4 py-2 text-sm text-gray-900">
+                      {b.start_time}–{b.end_time}
+                    </td>
+                    <td className="px-4 py-2 text-sm">
+                      <button
+                        onClick={() => openCancelModal(b)}
+                        className="px-3 py-1.5 rounded bg-red-500 text-white hover:bg-red-600"
+                      >
+                        Cancel booking
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
-      {/* --- CALENDAR VIEW (Unchanged) --- */}
-      <h2 className="text-xl font-bold mt-8 mb-4">Weekly Calendar View</h2>
-      <BookingCalendar groups={groups} />
-
-      {/* --- NEW CANCELLATION MODAL --- */}
+      {/* --- CANCELLATION MODAL --- */}
       {isModalOpen && bookingToCancel && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
@@ -366,36 +260,48 @@ export default function DashboardPage() {
             </h3>
             <div className="mt-2">
               <p className="text-sm text-gray-500">
-                Are you sure you want to cancel the booking for{' '}
-                <strong className="text-gray-700">{bookingToCancel.room.name}</strong> on{' '}
-                <strong className="text-gray-700">{bookingToCancel.days?.join(', ')}</strong> at{' '}
-                <strong className="text-gray-700">{toHHMM(bookingToCancel.start_time)}</strong>?
+                Are you sure you want to cancel the booking for{" "}
+                <strong className="text-gray-700">
+                  {bookingToCancel.room.name}
+                </strong>{" "}
+                on{" "}
+                <strong className="text-gray-700">
+                  {bookingToCancel.booking_date}
+                </strong>{" "}
+                at{" "}
+                <strong className="text-gray-700">
+                  {bookingToCancel.start_time}
+                </strong>
+                ?
               </p>
             </div>
-
-            {/* Reason List */}
             <fieldset className="mt-4">
               <legend className="text-sm font-medium text-gray-900">
                 Please select a reason
               </legend>
               <div className="mt-2 space-y-2">
-                {CANCELLATION_REASONS.map((reason) => (
-                  <label key={reason} className="flex items-center">
+                {[
+                  "Time conflict",
+                  "No longer needed",
+                  "Booked in error",
+                  "Meeting cancelled",
+                  "Other",
+                ].map((r) => (
+                  <label key={r} className="flex items-center">
                     <input
                       type="radio"
                       name="cancel-reason"
-                      value={reason}
-                      checked={selectedReason === reason}
+                      value={r}
+                      checked={selectedReason === r}
                       onChange={(e) => setSelectedReason(e.target.value)}
                       className="h-4 w-4 text-red-600 border-gray-300 focus:ring-red-500"
                     />
-                    <span className="ml-3 text-sm text-gray-700">{reason}</span>
+                    <span className="ml-3 text-sm text-gray-700">{r}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
 
-            {/* Modal Buttons */}
             <div className="mt-6 flex justify-end space-x-3">
               <button
                 type="button"
