@@ -65,7 +65,7 @@ Our Automated Test Suite(s) check the following:
 
 ### Login Tests
 
-1. Login as Staff [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+1. Login as Staff [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3) - [Work not achieved in Cycle 1 - item 4](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/work_items/45) 
 
         1.1 open http://localhost:3000/ in a web browser
         Expected behaviour: browser shows "welcome to UVic Room Booking" page
@@ -80,7 +80,7 @@ Our Automated Test Suite(s) check the following:
 
 
 
-2. Login as Registrar [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+2. Login as Registrar [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3) - [Work not achieved in Cycle 1 - item 4](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/work_items/45) 
 
         1.1 open http://localhost:3000/ in a web browser
         Expected behaviour: browser shows "welcome to UVic Room Booking" page
@@ -94,7 +94,7 @@ Our Automated Test Suite(s) check the following:
         Expected Behaviour: The Registrar dashboard loads and shows all saved user data
 
 
-3. Login as Admin [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+3. Login as Admin [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3) - [Work not achieved in Cycle 1 - item 4](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/work_items/45) 
 
         1.1 open http://localhost:3000/ in a web browser
         Expected behaviour: browser shows "welcome to UVic Room Booking" page
@@ -133,11 +133,35 @@ Our Automated Test Suite(s) check the following:
 
 ### Bookings Tests
 
+#### Staff
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/work_items/44
 
+##### Add Booking
 
+##### Cancel Booking
+
+##### Filter Rooms for New Booking
+
+##### View Previous Bookings
+
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/30
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/32
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/33
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/34
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/35
+
+#### Registrar 
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/work_items/44
+
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/29
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/30
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/31
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/35
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/37
 
 ### Admin Tests
 
+https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/36
 
 
 ### Appendix
