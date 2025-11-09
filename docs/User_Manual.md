@@ -31,11 +31,56 @@ Start Front-end
 
     2.3 run: npm run dev
 
-## Acceptance Tests for Marking
-
-### 
-
 
 3. Launch website
     
     3.1 open http://localhost:3000/ in a web browser (tested in chrome)
+
+## Acceptance Tests for Marking
+
+### Login Tests
+
+1. Login as Staff [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3) 
+
+        1.1 open http://localhost:3000/ in a web browser
+        Expected behaviour: browser shows "welcome to UVic Room Booking" page
+
+        1.2 Click "Log in"
+        Expected behaviour: webpage changes to "login to your account" page
+
+        1.3
+
+        1.4
+
+
+
+2. Login as Registrar [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+
+3. Login as Admin [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+
+4. Incorrect Username and/or Password
+
+### Bookings Tests
+
+### Admin Tests
+
+
+
+### Appendix A 
+
+#### Testing Accounts
+
+##### Admin 
+Username: admin
+
+Password: admin123
+
+##### Registrar 
+Username: registrar
+
+Password: registrar123
+
+##### Staff 
+Username: staff
+
+Password: staff123
