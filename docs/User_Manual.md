@@ -56,16 +56,16 @@ Our Automated Test Suite(s) check the following:
 - Frontend registrar users UI: list rendering, block user flow with refresh
 
 ### Front End 
- In the "frontend" folder in "src" run: npm run test
+ In the "frontEnd" folder in "src" run: npm run test
 
  ### Back End 
- in the "backendend" folder in "src" run: test:e2e
+ in the "backendEnd" folder in "src" run: test:e2e
 
 ## [Manual] Acceptance Tests for Marking
 
 ### Login Tests
 
-1. Login as Staff [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3) 
+1. Login as Staff [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
 
         1.1 open http://localhost:3000/ in a web browser
         Expected behaviour: browser shows "welcome to UVic Room Booking" page
@@ -73,19 +73,68 @@ Our Automated Test Suite(s) check the following:
         1.2 Click "Log in"
         Expected behaviour: webpage changes to "login to your account" page
 
-        1.3
+        1.3 Enter the credentials for the Staff account as per Appendix >>> Testing Accounts >>> Staff
 
-        1.4
+        1.4 Click "Sign in"
+        Expected Behaviour: The Staff dashboard loads and shows all saved user data
 
 
 
-2. Login as Registrar [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+2. Login as Registrar [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
 
-3. Login as Admin [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+        1.1 open http://localhost:3000/ in a web browser
+        Expected behaviour: browser shows "welcome to UVic Room Booking" page
 
-4. Incorrect Username and/or Password
+        1.2 Click "Log in"
+        Expected behaviour: webpage changes to "login to your account" page
+
+        1.3 Enter the credentials for the Registrar account as per Appendix >>> Testing Accounts >>> Registrar
+
+        1.4 Click "Sign in"
+        Expected Behaviour: The Registrar dashboard loads and shows all saved user data
+
+
+3. Login as Admin [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+
+        1.1 open http://localhost:3000/ in a web browser
+        Expected behaviour: browser shows "welcome to UVic Room Booking" page
+
+        1.2 Click "Log in"
+        Expected behaviour: webpage changes to "login to your account" page
+
+        1.3 Enter the credentials for the Admin account as per Appendix >>> Testing Accounts >>> Admin
+
+        1.4 Click "Sign in"
+        Expected Behaviour: The Admin dashboard loads and shows all saved user data and app analytics
+
+4. Incorrect Username and/or Password [Functional Requirement 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/25) - [Functional Requirement 2](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/27) - [User Story 1](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/issues/3)
+
+        1.1 open http://localhost:3000/ in a web browser
+        Expected behaviour: browser shows "welcome to UVic Room Booking" page
+
+        1.2 Click "Log in"
+        Expected behaviour: webpage changes to "login to your account" page
+
+        1.3 Enter credentials that do not match any username or password
+
+        1.4 Click "Sign in"
+        Expected Behaviour: The login screen shows an incorrect password/username error. No account is accessed
+
+        1.5 Enter credentials that match a username in Appendix >>> Testing Accounts but does not match the password 
+
+        1.6 Click "Sign in"
+        Expected Behaviour: The login screen shows an incorrect password/username error. No account is accessed
+
+        1.7 Enter credentials that do not match any username but do match a password in Appendix >>> testing accounts
+
+        1.8 Click "Sign in"
+        Expected Behaviour: The login screen shows an incorrect password/username error. No account is accessed
+
 
 ### Bookings Tests
+
+
+
 
 ### Admin Tests
 
