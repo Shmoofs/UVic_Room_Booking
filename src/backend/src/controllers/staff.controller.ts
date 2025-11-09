@@ -52,16 +52,46 @@ export class StaffController {
     }
 
     try {
+      const roomRecord = await this.prisma.room.findUnique({
+        where: { room_id: room_id },
+        select: { room_id: true, isMaintenance: true },
+      });
+      if (!roomRecord) {
+        throw new HttpException('Room not found', HttpStatus.NOT_FOUND);
+      }
+      if (roomRecord.isMaintenance) {
+        throw new HttpException('Room is unavailable due to maintenance', HttpStatus.CONFLICT);
+      }
+
       // Transaction: check overlap per day then create the bookings
       const created = await this.prisma.$transaction(async (prisma) => {
         const results: any[] = [];
 
         for (const d of daysArr) {
+          const slotStart = new Date(`${d}T${start_time}:00.000Z`);
+          const slotEnd = new Date(`${d}T${end_time}:00.000Z`);
+
+          const maintenanceConflict = await prisma.maintenanceWindow.findFirst({
+            where: {
+              roomId: room_id,
+              start: { lt: slotEnd },
+              end: { gt: slotStart },
+            },
+          });
+
+          if (maintenanceConflict) {
+            throw new HttpException(
+              'Room is unavailable due to a scheduled maintenance window',
+              HttpStatus.CONFLICT,
+            );
+          }
+
           // Overlap condition: existing.start_time < new.end_time AND existing.end_time > new.start_time
           const conflict = await prisma.booking.findFirst({
             where: {
               room_id,
               booking_date: d,
+              status: { not: 'CANCELLED' },
               AND: [
                 { start_time: { lt: end_time } },
                 { end_time: { gt: start_time } },
