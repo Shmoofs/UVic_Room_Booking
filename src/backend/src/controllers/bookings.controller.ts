@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Delete, Param, Patch, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, Delete, Param, Patch, BadRequestException, HttpCode, HttpStatus } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('bookings')
@@ -7,6 +7,7 @@ export class BookingsController {
 
   // Generic bulk cancel (expects { ids: number[] } )
   @Post('cancel')
+  @HttpCode(HttpStatus.OK)
   async bulkCancel(@Body() body: any) {
     const ids = Array.isArray(body?.ids) ? body.ids.map((v: any) => Number(v)).filter((v: number) => !Number.isNaN(v)) : [];
     if (!ids.length) throw new BadRequestException('ids required');

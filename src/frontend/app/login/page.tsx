@@ -41,13 +41,20 @@ export default function LoginPage() {
         body: JSON.stringify({ username, password }),
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || 'Login failed');
+      const payload = await safeJson(res);
+      if (!payload) {
+        throw new Error('Empty response from server');
       }
 
-      const { user, token } = data;
+      if (!res.ok) {
+        const message =
+          typeof payload === 'string'
+            ? payload
+            : payload?.message || payload?.error || '';
+        throw new Error(message || 'Login failed');
+      }
+
+      const { user, token } = payload;
       
       // Store both token and user
       localStorage.setItem('token', token);
@@ -59,6 +66,19 @@ export default function LoginPage() {
       setError(err.message || 'Invalid credentials');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const safeJson = async (res: Response) => {
+    const text = await res.text();
+    if (!text) {
+      return null;
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      console.error('Failed to parse JSON response:', text);
+      return text;
     }
   };
 

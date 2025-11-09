@@ -3,6 +3,8 @@
 import { useEffect, useState, Fragment } from 'react';
 import { apiFetch } from '@/app/lib/api';
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
 // --- TYPE DEFINITIONS (Unchanged) ---
 type BookingGroup = {
   group_id: string;
@@ -212,7 +214,7 @@ export default function DashboardPage() {
       return;
     }
 
-    const API = process.env.NEXT_PUBLIC_API_URL ?? '';
+    const API = API_BASE;
     let sessionUser: any = null;
     try {
       const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
@@ -230,7 +232,7 @@ export default function DashboardPage() {
           ? { bookingIds: g.booking_ids, reason: selectedReason } 
           : { ids: g.booking_ids, reason: selectedReason };
           
-        const res = await fetch(url, {
+        const res = await apiFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -252,23 +254,20 @@ export default function DashboardPage() {
     if (!bulkSucceeded) {
       for (const id of g.booking_ids) {
         let ok = false;
-        const perIdAttempts = [];
-        if (role === 'STAFF') perIdAttempts.push(`${API}/staff/bookings/${id}/cancel`);
-        perIdAttempts.push(`${API}/bookings/${id}/cancel`);
-        perIdAttempts.push(`${API}/bookings/${id}`);
+        const perIdAttempts: Array<{ url: string; method: 'POST' | 'DELETE' }> = [];
+        if (role === 'STAFF') perIdAttempts.push({ url: `${API}/staff/bookings/${id}/cancel`, method: 'POST' });
+        perIdAttempts.push({ url: `${API}/bookings/${id}/cancel`, method: 'POST' });
+        perIdAttempts.push({ url: `${API}/bookings/${id}`, method: 'DELETE' });
 
-        for (const u of perIdAttempts) {
+        for (const attempt of perIdAttempts) {
           try {
-            const method = u.endsWith('/cancel') ? 'POST' : (u.endsWith(String(id)) ? 'DELETE' : 'POST');
-            // --- Note: Per-id fallback might not support 'reason'. 
-            // This example only adds 'reason' to the bulk POST request.
-            const res = await fetch(u, { method }); 
+            const res = await apiFetch(attempt.url, { method: attempt.method });
             if (res.ok) { ok = true; break; }
             const txt = await res.text().catch(() => '');
-            console.debug('Per-id attempt failed', u, method, res.status, txt);
+            console.debug('Per-id attempt failed', attempt.url, attempt.method, res.status, txt);
             if (res.status === 404) continue;
           } catch (e) {
-            console.debug('Per-id request error', u, e);
+            console.debug('Per-id request error', attempt.url, e);
           }
         }
         if (!ok) failedIds.push(id);

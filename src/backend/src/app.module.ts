@@ -10,6 +10,8 @@ import { BookingsController } from './controllers/bookings.controller';
 import { ExternalController } from './controllers/external.controller';
 import { PrismaService } from './prisma/prisma.service';
 import { McpModule } from './mcp/mcp.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -20,6 +22,7 @@ import { McpModule } from './mcp/mcp.module';
     McpModule,
   ],
   controllers: [
+    AppController,
     AdminController,
     RegistrarController,
     RoomsController,
@@ -27,6 +30,6 @@ import { McpModule } from './mcp/mcp.module';
     BookingsController,
     ExternalController,
   ],
-  providers: [PrismaService],
+  providers: [AppService, PrismaService],
 })
 export class AppModule {}
