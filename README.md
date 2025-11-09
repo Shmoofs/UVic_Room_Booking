@@ -1,8 +1,5 @@
-# User Manual
-The User Manual for this project can be found in the Docs folder
-
-# Hand Over Documents
-Hand Over Documents for this project can be found in the Docs folder
+# User Manual and Hand Over Documents
+The User Manual/Hand Over Documents for this project can be found in the Docs folder
 
 # Scope-Changes document
 The scope changes document for Cycle 2- Implementation 1 can be found in >>> docs >>> decisions .
