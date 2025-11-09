@@ -602,36 +602,6 @@ export default function RoomsPage() {
       </div>
 
       {error && <div className="mb-3 text-red-600">Error: {error}</div>}
-
-      {/* FILTER: Days row at the top (horizontal) */}
-      <div className="mb-4">
-        <div className="text-sm font-semibold mb-2">Select Days (Filters):</div>
-        <div className="flex gap-3">
-          {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(
-            (day) => (
-              <label
-                key={day}
-                className="inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer hover:bg-gray-50"
-              >
-                <input
-                  type="checkbox"
-                  className="accent-indigo-600"
-                  checked={filterDays.includes(day)}
-                  onChange={() => {
-                    setFilterDays((prev) =>
-                      prev.includes(day)
-                        ? prev.filter((d) => d !== day)
-                        : [...prev, day],
-                    );
-                  }}
-                />
-                <span>{day}</span>
-              </label>
-            ),
-          )}
-        </div>
-      </div>
-
       {/* FILTER: Time selection (side by side) */}
       <div className="mb-4">
         <div className="text-sm font-semibold mb-2">Select Time (Filters):</div>
@@ -822,28 +792,6 @@ export default function RoomsPage() {
                     required
                   />
                 </label>
-              </div>
-              <div className="border-t pt-3">
-                <h3 className="font-semibold mb-2">Select Days:</h3>
-                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(
-                  (day) => (
-                    <label key={day} className="inline-flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={bookingDays.includes(day)}
-                        onChange={() => {
-                          setBookingDays((prev) =>
-                            prev.includes(day)
-                              ? prev.filter((d) => d !== day)
-                              : [...prev, day],
-                          );
-                        }}
-                        className="mr-2"
-                      />
-                      {day}
-                    </label>
-                  ),
-                )}
               </div>
 
               <div className="border-t pt-3">
