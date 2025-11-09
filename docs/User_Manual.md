@@ -37,7 +37,31 @@
 
         3.1 open http://localhost:3000/ in a web browser (tested in chrome)
 
-## Acceptance Tests for Marking
+
+## Automated Tests
+
+Our Automated Test Suite(s) check the following:
+
+- AuthController login success + invalid credentials
+- Staff room search filters / invalid query handling
+- Staff booking create, prevent overlaps, cancel-delete-reserve reuse, status cancel endpoint, bulk cancellation
+- Staff acceptance flow: sign in, search, book, booking persists
+- Staff acceptance undo flow: cancel then rebook same slot
+- Registrar maintenance lifecycle: create/list/delete maintenance, booking blocked by maintenance
+- Registrar analytics: top rooms, daily bookings; booking history filtered by status/room
+- Registrar schedule integrity: dry-run suggestions, apply moves, audit logging
+- Admin health check, config updates, audit log retrieval (plus in acceptance suite)
+- Performance smoke: /rooms response under 500 ms
+- Frontend login UI: render, error handling, success redirect/token storage
+- Frontend registrar users UI: list rendering, block user flow with refresh
+
+### Front End 
+ In the "frontend" folder in "src" run: npm run test
+
+ ### Back End 
+ in the "backendend" folder in "src" run: test:e2e
+
+## [Manual] Acceptance Tests for Marking
 
 ### Login Tests
 
@@ -67,7 +91,7 @@
 
 
 
-### Appendix A 
+### Appendix
 
 #### Testing Accounts
 
