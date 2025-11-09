@@ -63,7 +63,9 @@ export default function RoomsPage() {
 
   // ----- *** NEW: ATTENDEES STATE *** -----
   const [bookingAttendees, setBookingAttendees] = useState<string>("1");
-
+  const [bookingDate, setBookingDate] = useState<string>(
+    toLocalDateStr(new Date()),
+  );
   // capacity filter state
   const [minCapInput, setMinCapInput] = useState<string>("");
   const [maxCapInput, setMaxCapInput] = useState<string>("");
@@ -288,6 +290,7 @@ export default function RoomsPage() {
   // Open confirmation modal (reset modal selections each time)
   const handleBookClick = (room: Room) => {
     setSelectedRoom(room);
+    setBookingDate(toLocalDateStr(new Date())); // reset to today each time modal opens
     setBookingDays([]); // decoupled from filterDays
     setBookingTime({ start: "09:00", end: "10:00" }); // decoupled from filterTime
     setBookingAttendees("1"); // <-- Reset attendees
@@ -312,8 +315,8 @@ export default function RoomsPage() {
       alert("End time must be after start time.");
       return;
     }
-    if (!bookingDays.length) {
-      alert("Select at least one day.");
+    if (!bookingDate) {
+      alert("Please select a date.");
       return;
     }
 
@@ -348,7 +351,7 @@ export default function RoomsPage() {
     const payload = {
       user_id: sessionUser?.id ?? null,
       room_id: Number(selectedRoom.room_id),
-      days: bookingDays,
+      days: [bookingDate],
       start_time: toHHMM(bookingTime.start),
       end_time: toHHMM(bookingTime.end),
       attendees: attendeesNum, // <-- ADDED ATTENDEES
@@ -398,7 +401,7 @@ export default function RoomsPage() {
           building: selectedRoom.building,
           capacity: selectedRoom.capacity,
         },
-        days: bookingDays,
+        date: bookingDate,
         start_time: toHHMM(bookingTime.start),
         end_time: toHHMM(bookingTime.end),
         booking_ids: bookingIds,
@@ -807,7 +810,19 @@ export default function RoomsPage() {
                   />
                 </label>
               </div>
-
+              <div className="border-t pt-3">
+                <label className="block mb-2 font-semibold">
+                  Select Date:
+                  <input
+                    type="date"
+                    value={bookingDate}
+                    min={toLocalDateStr(new Date())}
+                    onChange={(e) => setBookingDate(e.target.value)}
+                    className="border rounded p-2 mt-1 w-full"
+                    required
+                  />
+                </label>
+              </div>
               <div className="border-t pt-3">
                 <h3 className="font-semibold mb-2">Select Days:</h3>
                 {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(
