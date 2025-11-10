@@ -11,7 +11,7 @@ describe('Rooms search (e2e)', () => {
 
   beforeAll(async () => {
     ensureTestEnv();
-    prepareTestDatabase();3
+    prepareTestDatabase();
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
