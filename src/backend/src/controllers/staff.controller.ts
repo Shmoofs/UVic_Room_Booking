@@ -1,4 +1,5 @@
 import {
+  Get,
   Controller,
   Post,
   Body,
@@ -18,8 +19,11 @@ export class StaffController {
   constructor(private readonly prisma: PrismaService) {}
 
   private timeToMinutes(t: string) {
-    const parts = String(t || '').split(':').map((s) => Number(s));
-    if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return NaN;
+    const parts = String(t || '')
+      .split(':')
+      .map((s) => Number(s));
+    if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1]))
+      return NaN;
     return parts[0] * 60 + parts[1];
   }
 
@@ -37,8 +41,10 @@ export class StaffController {
    */
   @Post('bookings')
   @HttpCode(HttpStatus.CREATED)
-  async createBooking(@Body() payload: any, @Req() req: any) { // <--- 2. ADDED @Req
-    const { user_id, room_id, days, start_time, end_time, attendees } = payload || {};
+  async createBooking(@Body() payload: any, @Req() req: any) {
+    // <--- 2. ADDED @Req
+    const { user_id, room_id, days, start_time, end_time, attendees } =
+      payload || {};
 
     if (!room_id || !days || !start_time || !end_time) {
       throw new HttpException('Invalid payload', HttpStatus.BAD_REQUEST);
@@ -47,7 +53,11 @@ export class StaffController {
     const daysArr = Array.isArray(days) ? days : [days];
     const startMin = this.timeToMinutes(start_time);
     const endMin = this.timeToMinutes(end_time);
-    if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || startMin >= endMin) {
+    if (
+      !Number.isFinite(startMin) ||
+      !Number.isFinite(endMin) ||
+      startMin >= endMin
+    ) {
       throw new HttpException('Invalid time range', HttpStatus.BAD_REQUEST);
     }
 
@@ -60,7 +70,10 @@ export class StaffController {
         throw new HttpException('Room not found', HttpStatus.NOT_FOUND);
       }
       if (roomRecord.isMaintenance) {
-        throw new HttpException('Room is unavailable due to maintenance', HttpStatus.CONFLICT);
+        throw new HttpException(
+          'Room is unavailable due to maintenance',
+          HttpStatus.CONFLICT,
+        );
       }
 
       // Transaction: check overlap per day then create the bookings
@@ -130,8 +143,8 @@ export class StaffController {
         req?.user?.userId != null
           ? String(req.user.userId)
           : req?.user?.id != null
-          ? String(req.user.id)
-          : null;
+            ? String(req.user.id)
+            : null;
 
       await this.prisma.auditLog.create({
         data: {
@@ -159,7 +172,10 @@ export class StaffController {
       }
 
       console.error('StaffController.createBooking error', err);
-      throw new HttpException('Failed to create booking', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        'Failed to create booking',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
@@ -169,16 +185,18 @@ export class StaffController {
    */
   @Delete('bookings/:id')
   @HttpCode(HttpStatus.OK)
-  async deleteBooking(@Param('id') id: string, @Req() req: any) { // <--- ADDED @Req
-    if (!id) throw new HttpException('Invalid booking id', HttpStatus.BAD_REQUEST);
+  async deleteBooking(@Param('id') id: string, @Req() req: any) {
+    // <--- ADDED @Req
+    if (!id)
+      throw new HttpException('Invalid booking id', HttpStatus.BAD_REQUEST);
 
     // Get actorId for logging
     const actorId =
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     try {
       let deleted: any = null;
@@ -186,11 +204,15 @@ export class StaffController {
 
       if (!Number.isNaN(numericId)) {
         // Attempt numeric id deletion
-        deleted = await this.prisma.booking.delete({ where: { booking_id: numericId } }); // <-- FIXED BUG (was 'id')
+        deleted = await this.prisma.booking.delete({
+          where: { booking_id: numericId },
+        }); // <-- FIXED BUG (was 'id')
       } else {
         // Fallback: try deleting by string booking_id
         // This won't work if your booking_id is an Int, but kept for safety
-        deleted = await this.prisma.booking.delete({ where: { booking_id: id as any } }); 
+        deleted = await this.prisma.booking.delete({
+          where: { booking_id: id as any },
+        });
       }
 
       // --- ADDED AUDIT LOG ---
@@ -205,14 +227,19 @@ export class StaffController {
       // --- END AUDIT LOG ---
 
       return { data: deleted };
-
     } catch (err: any) {
       // Prisma "Record to delete does not exist" handling (P2025)
-      if (err?.code === 'P2025' || /Record to delete does not exist/.test(String(err))) {
+      if (
+        err?.code === 'P2025' ||
+        /Record to delete does not exist/.test(String(err))
+      ) {
         throw new HttpException('Booking not found', HttpStatus.NOT_FOUND);
       }
       console.error('deleteBooking error', err);
-      throw new HttpException('Failed to cancel booking', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        'Failed to cancel booking',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
@@ -223,32 +250,43 @@ export class StaffController {
    */
   @Post('bookings/cancel')
   @HttpCode(HttpStatus.OK)
-  async cancelMultiple(@Body() body: { bookingIds?: string[] }, @Req() req: any) { // <--- ADDED @Req
+  async cancelMultiple(
+    @Body() body: { bookingIds?: string[] },
+    @Req() req: any,
+  ) {
+    // <--- ADDED @Req
     const bookingIds = Array.isArray(body?.bookingIds) ? body.bookingIds : [];
-    if (!bookingIds.length) throw new HttpException('No bookingIds provided', HttpStatus.BAD_REQUEST);
+    if (!bookingIds.length)
+      throw new HttpException('No bookingIds provided', HttpStatus.BAD_REQUEST);
 
     // Get actorId for logging
     const actorId =
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     try {
       // try to delete using numeric ids when possible
-      const numericIds = bookingIds.map((b) => Number(b)).filter((n) => !Number.isNaN(n));
-      
+      const numericIds = bookingIds
+        .map((b) => Number(b))
+        .filter((n) => !Number.isNaN(n));
+
       // Note: your schema's booking_id is Int, so stringIds will likely be empty
       const stringIds = bookingIds.filter((b) => Number.isNaN(Number(b)));
 
       // delete numeric id records
       if (numericIds.length) {
-        await this.prisma.booking.deleteMany({ where: { booking_id: { in: numericIds } } }); // <-- FIXED BUG (was 'id')
+        await this.prisma.booking.deleteMany({
+          where: { booking_id: { in: numericIds } },
+        }); // <-- FIXED BUG (was 'id')
       }
       // delete string booking_id records (if schema has booking_id)
       if (stringIds.length) {
-        await this.prisma.booking.deleteMany({ where: { booking_id: { in: stringIds as any } } });
+        await this.prisma.booking.deleteMany({
+          where: { booking_id: { in: stringIds as any } },
+        });
       }
 
       // --- ADDED AUDIT LOG ---
@@ -263,10 +301,12 @@ export class StaffController {
       // --- END AUDIT LOG ---
 
       return { data: { cancelled: bookingIds } };
-      
     } catch (err: any) {
       console.error('cancelMultiple error', err);
-      throw new HttpException('Failed to cancel bookings', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        'Failed to cancel bookings',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 
@@ -276,16 +316,18 @@ export class StaffController {
    */
   @Post('bookings/:id/cancel')
   @HttpCode(HttpStatus.OK)
-  async cancelBookingById(@Param('id') id: string, @Req() req: any) { // <--- ADDED @Req
-    if (!id) throw new HttpException('Invalid booking id', HttpStatus.BAD_REQUEST);
+  async cancelBookingById(@Param('id') id: string, @Req() req: any) {
+    // <--- ADDED @Req
+    if (!id)
+      throw new HttpException('Invalid booking id', HttpStatus.BAD_REQUEST);
 
     // Get actorId for logging
     const actorId =
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     try {
       let updated: any = null;
@@ -317,14 +359,41 @@ export class StaffController {
       // --- END AUDIT LOG ---
 
       return { data: updated };
-
     } catch (err: any) {
       // Record not found
-      if (err?.code === 'P2025' || /Record to update does not exist/.test(String(err))) {
+      if (
+        err?.code === 'P2025' ||
+        /Record to update does not exist/.test(String(err))
+      ) {
         throw new HttpException('Booking not found', HttpStatus.NOT_FOUND);
       }
       console.error('cancelBookingById error', err);
-      throw new HttpException('Failed to cancel booking', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        'Failed to cancel booking',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  @Get('bookings/user/:userId')
+  @HttpCode(HttpStatus.OK)
+  async getBookingsForUser(@Param('userId') userId: string) {
+    if (!userId) {
+      throw new HttpException('Missing userId', HttpStatus.BAD_REQUEST);
+    }
+    try {
+      const bookings = await this.prisma.booking.findMany({
+        where: { user_id: userId },
+        orderBy: [{ booking_date: 'asc' }, { start_time: 'asc' }],
+        include: { room: true },
+      });
+      return { data: bookings };
+    } catch (err) {
+      console.error('getBookingsForUser error', err);
+      throw new HttpException(
+        'Failed to fetch bookings',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }
