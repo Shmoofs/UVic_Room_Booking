@@ -65,7 +65,7 @@ The following section is the manual and automated tests for our Room Bookings we
         1.2 Click "Log in"
         Expected behaviour: webpage changes to "login to your account" page
 
-        1.3 Enter the credentials for the Staff account as per Appendix >>> Testing Accounts >>> Staff
+        1.3 Enter the credentials for a Staff account as per Appendix >>> Testing Accounts >>> Staff
 
         1.4 Click "Sign in"
         Expected Behaviour: The Staff dashboard loads and shows all saved user data
@@ -289,6 +289,10 @@ Username: registrar
 Password: registrar123
 
 ##### Staff 
-Username: staff
+Username: staff1
+
+Password: staff123
+
+Username: staff2
 
 Password: staff123
