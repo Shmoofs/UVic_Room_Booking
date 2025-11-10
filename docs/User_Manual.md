@@ -266,7 +266,7 @@ Our Automated Test Suite(s) check the following:
  In the "frontEnd" folder in "src" run: npm run test
 
  ### Back End 
- in the "backendEnd" folder in "src" run: test:e2e
+ in the "backendEnd" folder in "src" run: npm run test:e2e
 
 <br>
 
