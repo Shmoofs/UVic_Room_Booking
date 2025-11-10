@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import RegistrarGuard from '@/app/registrar/RegistrarGuard';
+import React from "react";
+import { useRouter } from "next/navigation";
+import RegistrarGuard from "@/app/registrar/RegistrarGuard";
 
 export default function RegistrarSchedulePage() {
   const router = useRouter();
@@ -13,7 +13,7 @@ export default function RegistrarSchedulePage() {
           <h1 className="text-2xl font-bold">Schedule Integrity</h1>
           <button
             type="button"
-            onClick={() => router.push('/registrar/dashboard')}
+            onClick={() => router.push("/registrar/dashboard")}
             className="px-3 py-1 rounded border bg-gray-50"
           >
             Back
@@ -21,7 +21,10 @@ export default function RegistrarSchedulePage() {
         </div>
 
         <div className="rounded border border-gray-200 p-6 bg-white">
-          <p className="text-gray-600">This page is intentionally blank. Implement schedule integrity checks and repairs here.</p>
+          <p className="text-gray-600">
+            This page is intentionally blank. Implement schedule integrity
+            checks and repairs here.
+          </p>
         </div>
       </main>
     </RegistrarGuard>

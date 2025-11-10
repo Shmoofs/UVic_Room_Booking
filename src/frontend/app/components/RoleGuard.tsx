@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type RoleGuardProps = {
   allowedRoles: string[];
@@ -13,10 +13,10 @@ export default function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
-    const sessionUserStr = localStorage.getItem('sessionUser');
+    const sessionUserStr = localStorage.getItem("sessionUser");
     if (!sessionUserStr) {
       // No user logged in
-      router.replace('/login');
+      router.replace("/login");
       return;
     }
 
@@ -26,15 +26,15 @@ export default function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
 
       if (!userRole || !allowedRoles.includes(userRole)) {
         // User role not allowed
-        router.replace('/login');
+        router.replace("/login");
         return;
       }
 
       // User is authorized
       setIsAuthorized(true);
     } catch (error) {
-      console.error('Failed to parse sessionUser:', error);
-      router.replace('/login');
+      console.error("Failed to parse sessionUser:", error);
+      router.replace("/login");
     }
   }, [allowedRoles, router]);
 

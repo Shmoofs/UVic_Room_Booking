@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import RoleGuard from '@/app/components/RoleGuard';
+import { useRouter } from "next/navigation";
+import RoleGuard from "@/app/components/RoleGuard";
 import {
   BuildingOfficeIcon,
   CalendarDaysIcon,
@@ -9,7 +9,7 @@ import {
   UserGroupIcon,
   SparklesIcon,
   ArrowRightOnRectangleIcon, // <-- 1. Import new icon
-} from '@heroicons/react/24/outline';
+} from "@heroicons/react/24/outline";
 
 // A reusable card component for the dashboard
 function DashboardCard({
@@ -50,21 +50,23 @@ export default function RegistrarDashboard() {
   // --- 3. ADD THIS SIGN-OUT FUNCTION ---
   const handleSignOut = () => {
     // Clear the user's session data
-    localStorage.removeItem('token');
-    localStorage.removeItem('sessionUser');
-    
+    localStorage.removeItem("token");
+    localStorage.removeItem("sessionUser");
+
     // Redirect to the homepage
-    window.location.href = '/'; 
+    window.location.href = "/";
   };
   // --- END OF NEW FUNCTION ---
 
   return (
-    <RoleGuard allowedRoles={['REGISTRAR', 'STAFF']}>
+    <RoleGuard allowedRoles={["REGISTRAR", "STAFF"]}>
       <main className="p-6 max-w-6xl mx-auto">
         {/* --- 4. UPDATED THE HEADER --- */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Registrar Dashboard</h1>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Registrar Dashboard
+            </h1>
             <p className="text-gray-600">
               Manage system resources, bookings, and user access.
             </p>
@@ -78,7 +80,6 @@ export default function RegistrarDashboard() {
           </button>
         </div>
         {/* --- END OF HEADER UPDATE --- */}
-
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <DashboardCard
