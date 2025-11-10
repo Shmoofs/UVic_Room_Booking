@@ -3,9 +3,13 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { AppModule } from '../src/app.module';
-import { ensureTestEnv, prepareTestDatabase, cleanupTestDatabase } from './test-utils';
+import {
+  ensureTestEnv,
+  prepareTestDatabase,
+  cleanupTestDatabase,
+} from './test-utils';
 import { Role } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 
 describe('Staff bookings (e2e)', () => {
   let app: INestApplication;
@@ -110,7 +114,7 @@ describe('Staff bookings (e2e)', () => {
         attendees: 8,
       })
       .expect(409)
-      .expect(res => {
+      .expect((res) => {
         expect(res.body.message).toContain('Room already reserved');
       });
   });
@@ -174,7 +178,9 @@ describe('Staff bookings (e2e)', () => {
 
     expect(cancelRes.body.data.status).toBe('CANCELLED');
 
-    const stored = await prisma.booking.findUnique({ where: { booking_id: bookingId } });
+    const stored = await prisma.booking.findUnique({
+      where: { booking_id: bookingId },
+    });
     expect(stored?.status).toBe('CANCELLED');
   });
 
@@ -191,7 +197,7 @@ describe('Staff bookings (e2e)', () => {
         end_time: '14:00',
         attendees: 5,
       })
-      .then(res => res.body.data[0].booking_id);
+      .then((res) => res.body.data[0].booking_id);
 
     const bookingB = await request(app.getHttpServer())
       .post('/staff/bookings')
@@ -203,7 +209,7 @@ describe('Staff bookings (e2e)', () => {
         end_time: '14:00',
         attendees: 6,
       })
-      .then(res => res.body.data[0].booking_id);
+      .then((res) => res.body.data[0].booking_id);
 
     const bulk = await request(app.getHttpServer())
       .post('/bookings/cancel')
@@ -216,4 +222,3 @@ describe('Staff bookings (e2e)', () => {
     expect(remaining).toBe(0);
   });
 });
-

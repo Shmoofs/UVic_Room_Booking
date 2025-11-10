@@ -1,10 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { ensureTestEnv, prepareTestDatabase, cleanupTestDatabase } from './test-utils';
+import {
+  ensureTestEnv,
+  prepareTestDatabase,
+  cleanupTestDatabase,
+} from './test-utils';
 import { JwtAuthGuard } from '../src/auth/jwt-auth.guard';
 import { RolesGuard } from '../src/auth/roles.guard';
 
@@ -82,7 +86,9 @@ describe('Acceptance flows (e2e)', () => {
       .get('/rooms?minCapacity=50&page=1&pageSize=5')
       .expect(200);
 
-    expect(search.body.data.some((r: any) => r.room_id === room.room_id)).toBe(true);
+    expect(search.body.data.some((r: any) => r.room_id === room.room_id)).toBe(
+      true,
+    );
 
     await request(app.getHttpServer())
       .post('/staff/bookings')
@@ -97,7 +103,11 @@ describe('Acceptance flows (e2e)', () => {
       .expect(201);
 
     const stored = await prisma.booking.findFirst({
-      where: { user_id: staff.id, room_id: room.room_id, booking_date: '2025-11-20' },
+      where: {
+        user_id: staff.id,
+        room_id: room.room_id,
+        booking_date: '2025-11-20',
+      },
     });
     expect(stored).not.toBeNull();
   });
@@ -135,7 +145,7 @@ describe('Acceptance flows (e2e)', () => {
         attendees: 10,
       })
       .expect(201)
-      .then(res => res.body.data[0]);
+      .then((res) => res.body.data[0]);
 
     await request(app.getHttpServer())
       .post(`/staff/bookings/${booking.booking_id}/cancel`)
@@ -208,7 +218,7 @@ describe('Acceptance flows (e2e)', () => {
         attendees: 8,
       })
       .expect(409)
-      .expect(res => {
+      .expect((res) => {
         expect(res.body.message).toContain('maintenance');
       });
 
@@ -234,9 +244,12 @@ describe('Acceptance flows (e2e)', () => {
       .send({ key: 'acceptance.feature', value: 'on' })
       .expect(201);
 
-    const audit = await request(app.getHttpServer()).get('/admin/audit').expect(200);
+    const audit = await request(app.getHttpServer())
+      .get('/admin/audit')
+      .expect(200);
     expect(Array.isArray(audit.body)).toBe(true);
-    expect(audit.body.some((entry: any) => entry.action === 'CONFIG_UPDATED')).toBe(true);
+    expect(
+      audit.body.some((entry: any) => entry.action === 'CONFIG_UPDATED'),
+    ).toBe(true);
   });
 });
-

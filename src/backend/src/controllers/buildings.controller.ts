@@ -22,10 +22,10 @@ export class BuildingsController {
       // Format response to match frontend expectations
       // Frontend expects array of {name: string}
       return {
-        data: rooms.map(room => ({
-          name: room.building
+        data: rooms.map((room) => ({
+          name: room.building,
         })),
-        total: rooms.length
+        total: rooms.length,
       };
     } catch (error) {
       console.error('Error fetching buildings:', error);

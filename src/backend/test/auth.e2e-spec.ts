@@ -1,10 +1,14 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { AppModule } from '../src/app.module';
-import { ensureTestEnv, prepareTestDatabase, cleanupTestDatabase } from './test-utils';
+import {
+  ensureTestEnv,
+  prepareTestDatabase,
+  cleanupTestDatabase,
+} from './test-utils';
 import { Role } from '@prisma/client';
 
 describe('AuthController (e2e)', () => {
@@ -67,4 +71,3 @@ describe('AuthController (e2e)', () => {
     expect(res.body.message).toContain('Invalid credentials');
   });
 });
-
