@@ -602,147 +602,159 @@ export default function RoomsPage() {
       </div>
 
       {error && <div className="mb-3 text-red-600">Error: {error}</div>}
-      {/* FILTER: Time selection (side by side) */}
-      <div className="mb-4">
-        <div className="text-sm font-semibold mb-2">Select Time (Filters):</div>
-        <div className="flex gap-4">
-          <label className="flex flex-col">
-            <span className="mb-1 text-sm">Start Time:</span>
-            <input
-              type="time"
-              value={filterTime.start}
-              onChange={(e) =>
-                setFilterTime((prev) => ({ ...prev, start: e.target.value }))
-              }
-              className="border rounded p-2"
-            />
-          </label>
-          <label className="flex flex-col">
-            <span className="mb-1 text-sm">End Time:</span>
-            <input
-              type="time"
-              value={filterTime.end}
-              onChange={(e) =>
-                setFilterTime((prev) => ({ ...prev, end: e.target.value }))
-              }
-              className="border rounded p-2"
-            />
-          </label>
-        </div>
-      </div>
 
-      {/* FILTER: Building Codes */}
-      {allBuildings.length > 0 && (
-        <div className="mb-4">
-          <div className="text-sm font-semibold mb-2">
-            Select Buildings (Filters):
-          </div>
-          <div className="flex flex-wrap gap-3">
-            {allBuildings.map((building) => (
-              <label
-                key={building}
-                className="inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer hover:bg-gray-50"
-              >
+      <div className="flex flex-col lg:flex-row">
+        {/* FILTER: Time selection (side by side) */}
+        <div className="w-full lg:w-1/3 lg:ml-8 mt-6 lg:mt-0">
+          <div className="mb-4">
+            <div className="text-sm font-semibold mb-2">
+              Select Time (Filters):
+            </div>
+            <div className="flex gap-4">
+              <label className="flex flex-col">
+                <span className="mb-1 text-sm">Start Time:</span>
                 <input
-                  type="checkbox"
-                  className="accent-indigo-600"
-                  checked={filterBuildings.includes(building)}
-                  onChange={() => {
-                    setFilterBuildings((prev) =>
-                      prev.includes(building)
-                        ? prev.filter((b) => b !== building)
-                        : [...prev, building],
-                    );
-                  }}
+                  type="time"
+                  value={filterTime.start}
+                  onChange={(e) =>
+                    setFilterTime((prev) => ({
+                      ...prev,
+                      start: e.target.value,
+                    }))
+                  }
+                  className="border rounded p-2"
                 />
-                <span>{building}</span>
               </label>
-            ))}
+              <label className="flex flex-col">
+                <span className="mb-1 text-sm">End Time:</span>
+                <input
+                  type="time"
+                  value={filterTime.end}
+                  onChange={(e) =>
+                    setFilterTime((prev) => ({ ...prev, end: e.target.value }))
+                  }
+                  className="border rounded p-2"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* FILTER: Building Codes */}
+          {allBuildings.length > 0 && (
+            <div className="mb-4">
+              <div className="text-sm font-semibold mb-2">
+                Select Buildings (Filters):
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {allBuildings.map((building) => (
+                  <label
+                    key={building}
+                    className="inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer hover:bg-gray-50"
+                  >
+                    <input
+                      type="checkbox"
+                      className="accent-indigo-600"
+                      checked={filterBuildings.includes(building)}
+                      onChange={() => {
+                        setFilterBuildings((prev) =>
+                          prev.includes(building)
+                            ? prev.filter((b) => b !== building)
+                            : [...prev, building],
+                        );
+                      }}
+                    />
+                    <span>{building}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* FILTER: Capacity */}
+          <div className="mb-4">
+            <div className="text-sm font-semibold mb-2">Capacity Filter:</div>
+            <div className="flex gap-4">
+              <label className="flex flex-col">
+                <span className="mb-1 text-sm">Min Capacity:</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={minCapInput}
+                  onChange={(e) => setMinCapInput(e.target.value)}
+                  className="border rounded p-2 w-32"
+                />
+              </label>
+              <label className="flex flex-col">
+                <span className="mb-1 text-sm">Max Capacity:</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={maxCapInput}
+                  onChange={(e) => setMaxCapInput(e.target.value)}
+                  className="border rounded p-2 w-32"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Apply and Clear buttons under capacity filter */}
+          <div className="mb-4 flex gap-3">
+            <button
+              type="button"
+              onClick={applyFilters}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 hover:shadow-lg hover:scale-105 transform transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-300"
+            >
+              Apply Filters
+            </button>
+            <button
+              onClick={clearFilters}
+              className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
+            >
+              Clear
+            </button>
           </div>
         </div>
-      )}
 
-      {/* FILTER: Capacity */}
-      <div className="mb-4">
-        <div className="text-sm font-semibold mb-2">Capacity Filter:</div>
-        <div className="flex gap-4">
-          <label className="flex flex-col">
-            <span className="mb-1 text-sm">Min Capacity:</span>
-            <input
-              type="number"
-              min="0"
-              value={minCapInput}
-              onChange={(e) => setMinCapInput(e.target.value)}
-              className="border rounded p-2 w-32"
-            />
-          </label>
-          <label className="flex flex-col">
-            <span className="mb-1 text-sm">Max Capacity:</span>
-            <input
-              type="number"
-              min="0"
-              value={maxCapInput}
-              onChange={(e) => setMaxCapInput(e.target.value)}
-              className="border rounded p-2 w-32"
-            />
-          </label>
+        {/* Rooms table */}
+        <div className="w-full lg:w-2/3">
+          <div className="mt-4">
+            <table className="min-w-full border-collapse border border-gray-300">
+              <thead>
+                <tr className="bg-gray-100">
+                  <th className="border border-gray-300 px-4 py-2">Room</th>
+                  <th className="border border-gray-300 px-4 py-2">Building</th>
+                  <th className="border border-gray-300 px-4 py-2">Capacity</th>
+                  <th className="border border-gray-300 px-4 py-2">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {roomsResp.data.map((room) => (
+                  <tr key={room.room_id}>
+                    <td className="border border-gray-300 px-4 py-2">
+                      {room.name}
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      {room.building}
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      <span className="bg-gray-100 px-2 py-1 rounded">
+                        Capacity: {room.capacity}
+                      </span>
+                    </td>
+                    <td className="border border-gray-300 px-4 py-2">
+                      <button
+                        className="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600"
+                        onClick={() => handleBookClick(room)}
+                      >
+                        Book
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-
-      {/* Apply and Clear buttons under capacity filter */}
-      <div className="mb-4 flex gap-3">
-        <button
-          type="button"
-          onClick={applyFilters}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 hover:shadow-lg hover:scale-105 transform transition-all duration-150 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-300"
-        >
-          Apply Filters
-        </button>
-        <button
-          onClick={clearFilters}
-          className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-        >
-          Clear
-        </button>
-      </div>
-
-      {/* Rooms table */}
-      <div className="mt-4">
-        <table className="min-w-full border-collapse border border-gray-300">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="border border-gray-300 px-4 py-2">Room</th>
-              <th className="border border-gray-300 px-4 py-2">Building</th>
-              <th className="border border-gray-300 px-4 py-2">Capacity</th>
-              <th className="border border-gray-300 px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {roomsResp.data.map((room) => (
-              <tr key={room.room_id}>
-                <td className="border border-gray-300 px-4 py-2">
-                  {room.name}
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {room.building}
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  <span className="bg-gray-100 px-2 py-1 rounded">
-                    Capacity: {room.capacity}
-                  </span>
-                </td>
-                <td className="border border-gray-300 px-4 py-2">
-                  <button
-                    className="bg-blue-500 text-white px-4 py-1 rounded hover:bg-blue-600"
-                    onClick={() => handleBookClick(room)}
-                  >
-                    Book
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
 
       {/* Confirmation Modal */}

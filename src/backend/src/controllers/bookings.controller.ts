@@ -1,5 +1,4 @@
 import {
-  Get,
   Controller,
   Post,
   Body,
@@ -9,7 +8,6 @@ import {
   BadRequestException,
   HttpCode,
   HttpStatus,
-  HttpException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 

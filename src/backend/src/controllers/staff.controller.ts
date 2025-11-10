@@ -384,7 +384,7 @@ export class StaffController {
     try {
       const bookings = await this.prisma.booking.findMany({
         where: { user_id: userId },
-        orderBy: [{ booking_date: 'desc' }, { start_time: 'desc' }],
+        orderBy: [{ booking_date: 'asc' }, { start_time: 'asc' }],
         include: { room: true },
       });
       return { data: bookings };

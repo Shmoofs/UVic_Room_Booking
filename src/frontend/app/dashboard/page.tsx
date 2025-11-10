@@ -21,7 +21,13 @@ const localizer = dateFnsLocalizer({
   locales,
 });
 
-// --- TYPE DEFINITIONS ---
+// Today in local time
+function toLocalDateStr(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+const todayStr = toLocalDateStr();
+// TYPE DEFINITIONS
 type Booking = {
   booking_id: number | string;
   room_id: number;
@@ -40,7 +46,7 @@ export default function DashboardPage() {
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null);
   const [calendarView, setCalendarView] = useState<"week" | "month">("week");
 
-  // Get user id from session/localStorage (adapt as needed)
+  // Get user id from session or localStorage
   let userId: string | null = null;
   if (typeof window !== "undefined") {
     try {
@@ -51,7 +57,7 @@ export default function DashboardPage() {
     } catch {}
   }
 
-  // --- FETCH bookings from API ---
+  // --- Fetch bookings from API ---
   useEffect(() => {
     if (!userId) return;
     async function fetchBookings() {
@@ -68,7 +74,10 @@ export default function DashboardPage() {
     fetchBookings();
   }, [userId]);
 
-  // --- Modal Functions (unchanged) ---
+  // --- Future Bookings (for the table view) ---
+  const futureBookings = bookings.filter((b) => b.booking_date >= todayStr);
+
+  // --- Modal Functions ---
   const openCancelModal = (b: Booking) => {
     setBookingToCancel(b);
     setSelectedReason("");
@@ -128,33 +137,6 @@ export default function DashboardPage() {
     };
   });
 
-  // --- Calendar Toolbar / View Switch ---
-  // function CalendarViewSwitch({
-  //   view,
-  //   onChange,
-  // }: {
-  //   view: string;
-  //   onChange: (view: "week" | "month") => void;
-  // }) {
-  //   return (
-  //     <div className="mb-2 flex gap-2">
-  //       <button
-  //         type="button"
-  //         className={`px-3 py-1 rounded ${view === "week" ? "bg-blue-600 text-white" : "bg-gray-200"}`}
-  //         onClick={() => onChange("week")}
-  //       >
-  //         Week view
-  //       </button>
-  //       <button
-  //         type="button"
-  //         className={`px-3 py-1 rounded ${view === "month" ? "bg-blue-600 text-white" : "bg-gray-200"}`}
-  //         onClick={() => onChange("month")}
-  //       >
-  //         Month view
-  //       </button>
-  //     </div>
-  //   );
-  // }
   const [calendarDate, setCalendarDate] = useState<Date>(new Date());
 
   return (
@@ -163,29 +145,6 @@ export default function DashboardPage() {
 
       {/* Responsive grid: This changes how the Calendar and the booking table look depending on browser width */}
       <div className="flex flex-col gap-8 lg:flex-row">
-        {/* --- CALENDAR VIEW: React Big Calendar --- */}
-        <div className="lg:w-2/3">
-          <div className="bg-white rounded border border-gray-200 p-2 h-[400px] sm:h-[500px] lg:h-[700px]">
-            <Calendar
-              localizer={localizer}
-              events={calendarEvents}
-              startAccessor="start"
-              endAccessor="end"
-              views={["week", "month"]}
-              view={calendarView}
-              onView={(view) => setCalendarView(view as any)}
-              defaultView="week"
-              date={calendarDate}
-              onNavigate={(date) => setCalendarDate(date)}
-              style={{ height: "100%" }}
-              eventPropGetter={(event) => ({
-                className: "bg-blue-100 border-blue-300 text-blue-900",
-                style: { borderLeft: "4px solid #1e40af", fontWeight: 500 },
-              })}
-            />
-          </div>
-        </div>
-
         {/* --- BOOKINGS TABLE --- */}
         <div className="lg:w-1/3">
           <div className="overflow-x-auto rounded border border-gray-200">
@@ -207,7 +166,7 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {bookings.length === 0 && (
+                {futureBookings.length === 0 && (
                   <tr>
                     <td
                       colSpan={4}
@@ -217,7 +176,7 @@ export default function DashboardPage() {
                     </td>
                   </tr>
                 )}
-                {bookings.map((b) => (
+                {futureBookings.map((b) => (
                   <tr key={b.booking_id}>
                     <td className="px-4 py-2 text-sm text-gray-900">
                       <div className="font-medium">
@@ -243,6 +202,29 @@ export default function DashboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        {/* --- CALENDAR VIEW --- */}
+        <div className="lg:w-2/3">
+          <div className="bg-white rounded border border-gray-200 p-2 h-[400px] sm:h-[500px] lg:h-[700px]">
+            <Calendar
+              localizer={localizer}
+              events={calendarEvents}
+              startAccessor="start"
+              endAccessor="end"
+              views={["week", "month"]}
+              view={calendarView}
+              onView={(view) => setCalendarView(view as any)}
+              defaultView="week"
+              date={calendarDate}
+              onNavigate={(date) => setCalendarDate(date)}
+              style={{ height: "100%" }}
+              eventPropGetter={(event) => ({
+                className: "bg-blue-100 border-blue-300 text-blue-900",
+                style: { borderLeft: "4px solid #1e40af", fontWeight: 500 },
+              })}
+            />
           </div>
         </div>
       </div>
