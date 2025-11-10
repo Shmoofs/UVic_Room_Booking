@@ -9,8 +9,6 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "migrations": "npx prisma migrate dev  --name init",
-    "seed": "node prisma/seed.js",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "node dist/src/main.js",
@@ -24,8 +22,7 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "node prisma/seed.js",
+    "prisma:migrate": "prisma migrate dev --name init",
     "mcp:server": "ts-node scripts/mcp-server.ts",
     "mcp:server:prod": "node dist/scripts/mcp-server.js",
     "mcp:test-client": "ts-node scripts/mcp-test-client.ts"

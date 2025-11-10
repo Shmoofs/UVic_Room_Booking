@@ -25,7 +25,7 @@ export default function SideNav() {
       >
         <div className="h-12 w-12 text-white md:w-40 md:pb-20">
           <Image
-            src="/uvic-crest.webp"
+            src="/uvic-crest.png"
             width={280}
             height={140}
             alt="Uvic Crest"

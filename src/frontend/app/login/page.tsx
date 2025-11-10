@@ -92,7 +92,7 @@ export default function LoginPage() {
         {/* UVic Logo */}
         <div className="mx-auto mb-6 w-48">
           <Image
-            src="/uvic-crest.webp"
+            src="/uvic-crest.png"
             width={280}
             height={140}
             alt="Uvic Crest"

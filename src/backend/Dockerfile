@@ -19,10 +19,11 @@ COPY dev.env .env
 # regenerate prisma
 RUN npm run prisma:generate
 
-# seed data
-RUN npm run migrations
+# # seed data
+RUN npm run prisma:migrate
 
-#RUN npm run seed
+# seed data
+RUN npm run prisma:seed
 
 # Creates a "dist" folder with the prod build
 RUN npm run build
