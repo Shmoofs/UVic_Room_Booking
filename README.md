@@ -4,7 +4,7 @@ Note for TA and other Teams: All information on running and setting up this proj
 The User Manual/Hand Over Documents for this project can be found in the Docs folder
 
 # Scope-Changes document
-The scope changes document for Cycle 2- Implementation 1 can be found in >>> docs >>> decisions .
+The scope changes document for Cycle 2- Implementation can be found in >>> docs >>> decisions with the name "changes.md".
 
 
 # Team Members
