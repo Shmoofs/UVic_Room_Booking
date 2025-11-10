@@ -7,4 +7,5 @@ async function bootstrap() {
   await app.listen(3001);
   console.log('Backend listening on http://localhost:3001');
 }
-bootstrap();
+
+void bootstrap();

@@ -1,69 +1,73 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { ArrowRightIcon, LockClosedIcon, UserIcon } from '@heroicons/react/24/solid';
-import { ExclamationCircleIcon } from '@heroicons/react/24/outline';
+import { useState } from "react";
+import Image from "next/image";
+import {
+  ArrowRightIcon,
+  LockClosedIcon,
+  UserIcon,
+} from "@heroicons/react/24/solid";
+import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const AUTH_BASE = `${API}/auth`;
 
 const getRedirectUrl = (role: string) => {
   switch (role) {
-    case 'ADMIN':
-      return '/admin/dashboard';
-    case 'REGISTRAR':
+    case "ADMIN":
+      return "/admin/dashboard";
+    case "REGISTRAR":
       // points to the registrar dashboard we created
-      return '/registrar/dashboard';
-    case 'STAFF':
+      return "/registrar/dashboard";
+    case "STAFF":
       // This is the main booking page for staff
-      return '/dashboard/bookings';
+      return "/dashboard/bookings";
     default:
-      return '/dashboard'; // fallback
+      return "/dashboard"; // fallback
   }
 };
 
 export default function LoginPage() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
       const res = await fetch(`${AUTH_BASE}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
 
       const payload = await safeJson(res);
       if (!payload) {
-        throw new Error('Empty response from server');
+        throw new Error("Empty response from server");
       }
 
       if (!res.ok) {
         const message =
-          typeof payload === 'string'
+          typeof payload === "string"
             ? payload
-            : payload?.message || payload?.error || '';
-        throw new Error(message || 'Login failed');
+            : payload?.message || payload?.error || "";
+        throw new Error(message || "Login failed");
       }
 
       const { user, token } = payload;
-      
+
       // Store both token and user
-      localStorage.setItem('token', token);
-      localStorage.setItem('sessionUser', JSON.stringify(user));
+      localStorage.setItem("token", token);
+      localStorage.setItem("sessionUser", JSON.stringify(user));
 
       // Redirect based on user role using window.location
       window.location.href = getRedirectUrl(user.role);
     } catch (err: any) {
-      setError(err.message || 'Invalid credentials');
+      setError(err.message || "Invalid credentials");
     } finally {
       setLoading(false);
     }
@@ -77,7 +81,7 @@ export default function LoginPage() {
     try {
       return JSON.parse(text);
     } catch {
-      console.error('Failed to parse JSON response:', text);
+      console.error("Failed to parse JSON response:", text);
       return text;
     }
   };
@@ -99,13 +103,16 @@ export default function LoginPage() {
         <h1 className="text-center text-2xl font-bold text-gray-900">
           Log in to your account
         </h1>
-        
+
         {/* Error Message */}
         {error && (
           <div className="mt-4 rounded-md bg-red-50 p-4">
             <div className="flex">
               <div className="flex-shrink-0">
-                <ExclamationCircleIcon className="h-5 w-5 text-red-400" aria-hidden="true" />
+                <ExclamationCircleIcon
+                  className="h-5 w-5 text-red-400"
+                  aria-hidden="true"
+                />
               </div>
               <div className="ml-3">
                 <h3 className="text-sm font-medium text-red-800">{error}</h3>
@@ -117,8 +124,8 @@ export default function LoginPage() {
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label 
-              htmlFor="username" 
+            <label
+              htmlFor="username"
               className="block text-sm font-medium text-gray-700"
             >
               Username
@@ -138,10 +145,10 @@ export default function LoginPage() {
               />
             </div>
           </div>
-          
+
           <div>
-            <label 
-              htmlFor="password" 
+            <label
+              htmlFor="password"
               className="block text-sm font-medium text-gray-700"
             >
               Password
@@ -161,17 +168,17 @@ export default function LoginPage() {
               />
             </div>
           </div>
-          
-          <button 
-            type="submit" 
+
+          <button
+            type="submit"
             disabled={loading}
             className="flex w-full items-center justify-center gap-3 rounded-lg bg-blue-500 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-blue-400 disabled:bg-gray-400"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? "Signing in..." : "Sign In"}
             {!loading && <ArrowRightIcon className="w-5 md:w-6" />}
           </button>
         </form>
-        
+
         <div className="mt-6 text-center">
           <a href="/" className="text-sm text-gray-600 hover:text-blue-500">
             Back to Home

@@ -16,15 +16,19 @@ COPY . .
 # Copy the .env file
 COPY dev.env .env
 
+# regenerate prisma
+RUN npm run prisma:generate
+
+# seed data
 RUN npm run migrations
 
 #RUN npm run seed
 
-# Creates a "dist" folder with the production build
+# Creates a "dist" folder with the prod build
 RUN npm run build
 
 # Expose the port on which the app will run
 EXPOSE 3001
 
-# Start the server using the production build
-CMD ["npm", "run", "start:prod"]
+# Start the server
+CMD ["npm", "run", "start"]

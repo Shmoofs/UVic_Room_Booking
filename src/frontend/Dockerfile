@@ -20,5 +20,6 @@ COPY dev.env .env
 EXPOSE 3000
 
 # Creates a "dist" folder with the production build
-# RUN npm run build
+RUN npm run build
 
+CMD ["npm", "run", "start"]

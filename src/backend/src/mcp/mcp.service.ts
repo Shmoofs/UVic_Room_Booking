@@ -60,7 +60,10 @@ export class McpService {
     try {
       switch (req.name) {
         case 'check_availability':
-          return { ok: true, result: await this.checkAvailability(req.arguments || {}) };
+          return {
+            ok: true,
+            result: await this.checkAvailability(req.arguments || {}),
+          };
         case 'book_room':
           return { ok: true, result: await this.bookRoom(req.arguments || {}) };
         default:
@@ -73,7 +76,12 @@ export class McpService {
 
   private async checkAvailability(args: Record<string, any>) {
     const { room_id, booking_date, start_time, end_time } = args;
-    if (!room_id || !isDate(booking_date) || !isTime(start_time) || !isTime(end_time)) {
+    if (
+      !room_id ||
+      !isDate(booking_date) ||
+      !isTime(start_time) ||
+      !isTime(end_time)
+    ) {
       throw new HttpException('Invalid arguments', HttpStatus.BAD_REQUEST);
     }
     if (start_time >= end_time) {
@@ -83,7 +91,10 @@ export class McpService {
       where: {
         room_id: Number(room_id),
         booking_date,
-        AND: [{ start_time: { lt: end_time } }, { end_time: { gt: start_time } }],
+        AND: [
+          { start_time: { lt: end_time } },
+          { end_time: { gt: start_time } },
+        ],
       },
     });
     return { available: !conflict };
@@ -92,7 +103,12 @@ export class McpService {
   private async bookRoom(args: Record<string, any>) {
     const { user_id, room_id, booking_date, start_time, end_time } = args;
     const attendees = Math.max(1, Number(args?.attendees || 1));
-    if (!room_id || !isDate(booking_date) || !isTime(start_time) || !isTime(end_time)) {
+    if (
+      !room_id ||
+      !isDate(booking_date) ||
+      !isTime(start_time) ||
+      !isTime(end_time)
+    ) {
       throw new HttpException('Invalid arguments', HttpStatus.BAD_REQUEST);
     }
     if (start_time >= end_time) {
@@ -103,7 +119,10 @@ export class McpService {
       where: {
         room_id: Number(room_id),
         booking_date,
-        AND: [{ start_time: { lt: end_time } }, { end_time: { gt: start_time } }],
+        AND: [
+          { start_time: { lt: end_time } },
+          { end_time: { gt: start_time } },
+        ],
       },
     });
     if (conflict) {
@@ -127,5 +146,3 @@ export class McpService {
     return { data: [saved] };
   }
 }
-
-

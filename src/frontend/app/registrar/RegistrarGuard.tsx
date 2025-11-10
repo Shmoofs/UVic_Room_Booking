@@ -1,18 +1,25 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import React from 'react';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import React from "react";
 
-export default function RegistrarGuard({ children }: { children: React.ReactNode }) {
+export default function RegistrarGuard({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const [allowed, setAllowed] = useState<boolean | null>(null);
 
   useEffect(() => {
     try {
-      const raw = typeof window !== 'undefined' ? localStorage.getItem('sessionUser') : null;
+      const raw =
+        typeof window !== "undefined"
+          ? localStorage.getItem("sessionUser")
+          : null;
       const user = raw ? JSON.parse(raw) : null;
-      if (user && user.role === 'REGISTRAR') {
+      if (user && user.role === "REGISTRAR") {
         setAllowed(true);
         return;
       }
@@ -21,7 +28,7 @@ export default function RegistrarGuard({ children }: { children: React.ReactNode
     }
     setAllowed(false);
     // redirect after a short tick so UX is smooth
-    const t = setTimeout(() => router.replace('/'), 50);
+    const t = setTimeout(() => router.replace("/"), 50);
     return () => clearTimeout(t);
   }, [router]);
 

@@ -1,3 +1,5 @@
 /generated/prisma
 /prisma/migrations/
 /prisma/dev.db
+/node_modules/
+/dist/
