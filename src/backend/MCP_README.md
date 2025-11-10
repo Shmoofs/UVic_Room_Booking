@@ -20,24 +20,6 @@ The MCP server is built using:
 - **stdio Transport**: Standard input/output communication protocol
 - **Prisma Database**: Same database connection as the main application
 
-## Files Created
-
-```
-src/backend/
-├── src/mcp/
-│   ├── mcp-server.service.ts    # Main MCP server implementation
-│   ├── mcp.service.ts          # Existing HTTP MCP service
-│   ├── mcp.controller.ts       # HTTP MCP endpoints
-│   └── mcp.module.ts           # NestJS module configuration
-├── scripts/
-│   ├── mcp-server.ts           # MCP server launcher script
-│   ├── mcp-server.js           # Compiled version
-│   └── mcp-test-client.ts      # Test client
-├── .env.mcp                    # MCP environment variables
-├── mcp-config.json             # Sample AI client configuration
-└── package.json                # Updated with MCP scripts
-```
-
 ## Usage
 
 ### Starting the MCP Server
