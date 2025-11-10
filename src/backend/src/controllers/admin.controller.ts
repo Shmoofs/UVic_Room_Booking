@@ -29,9 +29,11 @@ export class AdminController {
     try {
       await this.prisma.$queryRaw`SELECT 1`;
       dbOk = true;
-    } catch (error: any) {
-      dbOk = false;
-      dbError = error?.message || 'Database check failed';
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        dbOk = false;
+        dbError = error.message || 'Database check failed';
+      }
     }
 
     return {
@@ -76,7 +78,7 @@ export class AdminController {
     });
 
     // Create a Set for fast lookups
-    const bookedRoomIds = new Set(activeBookings.map(b => b.room_id));
+    const bookedRoomIds = new Set(activeBookings.map((b) => b.room_id));
 
     // 3. Get all rooms
     const allRooms = await this.prisma.room.findMany({
@@ -90,7 +92,7 @@ export class AdminController {
     });
 
     // 4. Map rooms to include status
-    const roomsWithStatus = allRooms.map(room => ({
+    const roomsWithStatus = allRooms.map((room) => ({
       ...room,
       status: bookedRoomIds.has(room.room_id) ? 'Booked' : 'Available',
     }));
@@ -110,7 +112,9 @@ export class AdminController {
   async setConfig(@Body() { key, value }: SetConfigDto, @Req() req: any) {
     if (!key) throw new BadRequestException('key is required');
 
-    const before = await this.prisma.config.findUnique({ where: { key } }).catch(() => null);
+    const before = await this.prisma.config
+      .findUnique({ where: { key } })
+      .catch(() => null);
 
     const updated = await this.prisma.config.upsert({
       where: { key },
@@ -140,8 +144,8 @@ export class AdminController {
       actorId?: string;
       target?: string;
       start?: string; // ISO date/time
-      end?: string;   // ISO date/time
-      take?: string;  // optional limit override
+      end?: string; // ISO date/time
+      take?: string; // optional limit override
     },
   ) {
     const where: any = {};

@@ -1,4 +1,19 @@
-import { Controller, Get, UseGuards, Query, Post, Put, Delete, Param, ParseIntPipe, Body, BadRequestException, NotFoundException, Req, Patch } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  UseGuards,
+  Query,
+  Post,
+  Put,
+  Delete,
+  Param,
+  ParseIntPipe,
+  Body,
+  BadRequestException,
+  NotFoundException,
+  Req,
+  Patch,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 // allow both REGISTRAR and STAFF to access registrar routes
@@ -86,8 +101,8 @@ export class RegistrarController {
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     await this.prisma.auditLog.create({
       data: {
@@ -118,7 +133,9 @@ export class RegistrarController {
   ) {
     const { start, end, note } = body || {};
     if (!start || !end) {
-      throw new BadRequestException('start and end are required (ISO date strings)');
+      throw new BadRequestException(
+        'start and end are required (ISO date strings)',
+      );
     }
 
     const startAt = new Date(start);
@@ -141,8 +158,8 @@ export class RegistrarController {
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     const window = await this.prisma.maintenanceWindow.create({
       data: {
@@ -227,8 +244,8 @@ export class RegistrarController {
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     // Audit: MAINTENANCE_DELETED
     await this.prisma.auditLog.create({
@@ -266,7 +283,7 @@ export class RegistrarController {
     });
 
     // 2. Extract first 3 chars from each name
-    const codes = rooms.map(room => room.name.substring(0, 3));
+    const codes = rooms.map((room) => room.name.substring(0, 3));
 
     // 3. Get unique codes and sort them
     const uniqueCodes = [...new Set(codes)];
@@ -303,7 +320,9 @@ export class RegistrarController {
         take: per,
         orderBy: [{ booking_date: 'asc' }, { start_time: 'asc' }],
         include: {
-          user: { select: { id: true, username: true, email: true, role: true } },
+          user: {
+            select: { id: true, username: true, email: true, role: true },
+          },
           room: true,
         },
       }),
@@ -316,13 +335,16 @@ export class RegistrarController {
   @Patch('bookings/:id/status')
   async updateBookingStatus(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { status: 'APPROVED' | 'CANCELLED' | 'BLOCKED'; reason?: string },
+    @Body()
+    body: { status: 'APPROVED' | 'CANCELLED' | 'BLOCKED'; reason?: string },
     @Req() req: any,
   ) {
     const { status, reason } = body || {};
     const allowed = ['APPROVED', 'CANCELLED', 'BLOCKED'] as const;
-    if (!status || !allowed.includes(status as any)) {
-      throw new BadRequestException(`status must be one of: ${allowed.join(', ')}`);
+    if (!status || !allowed.includes(status)) {
+      throw new BadRequestException(
+        `status must be one of: ${allowed.join(', ')}`,
+      );
     }
 
     const before = await this.prisma.booking.findUnique({
@@ -354,8 +376,8 @@ export class RegistrarController {
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     await this.prisma.auditLog.create({
       data: {
@@ -402,7 +424,13 @@ export class RegistrarController {
 
     const before = await this.prisma.user.findUnique({
       where: { id },
-      select: { id: true, username: true, email: true, role: true, blocked: true },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        blocked: true,
+      },
     });
     if (!before) throw new NotFoundException('User not found');
 
@@ -412,8 +440,8 @@ export class RegistrarController {
         req?.user?.userId != null
           ? String(req.user.userId)
           : req?.user?.id != null
-          ? String(req.user.id)
-          : null;
+            ? String(req.user.id)
+            : null;
 
       await this.prisma.auditLog.create({
         data: {
@@ -433,15 +461,21 @@ export class RegistrarController {
     const updated = await this.prisma.user.update({
       where: { id },
       data: { blocked: true },
-      select: { id: true, username: true, email: true, role: true, blocked: true },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+        blocked: true,
+      },
     });
 
     const actorId =
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     await this.prisma.auditLog.create({
       data: {
@@ -464,8 +498,8 @@ export class RegistrarController {
     @Query()
     q: {
       start?: string; // YYYY-MM-DD
-      end?: string;   // YYYY-MM-DD
-      top?: string;   // default 5
+      end?: string; // YYYY-MM-DD
+      top?: string; // default 5
     },
   ) {
     const isDateStr = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -473,11 +507,13 @@ export class RegistrarController {
     const where: any = {};
     const booking_date: Record<string, string> = {};
     if (q.start) {
-      if (!isDateStr(q.start)) throw new BadRequestException('start must be YYYY-MM-DD');
+      if (!isDateStr(q.start))
+        throw new BadRequestException('start must be YYYY-MM-DD');
       booking_date.gte = q.start;
     }
     if (q.end) {
-      if (!isDateStr(q.end)) throw new BadRequestException('end must be YYYY-MM-DD');
+      if (!isDateStr(q.end))
+        throw new BadRequestException('end must be YYYY-MM-DD');
       booking_date.lte = q.end;
     }
     if (Object.keys(booking_date).length) where.booking_date = booking_date;
@@ -498,14 +534,20 @@ export class RegistrarController {
 
     if (topGroups.length === 0) return { data: [] };
 
-    const roomIds = topGroups.map(g => g.room_id);
+    const roomIds = topGroups.map((g) => g.room_id);
     const rooms = await this.prisma.room.findMany({
       where: { room_id: { in: roomIds } },
-      select: { room_id: true, name: true, building: true, capacity: true, isMaintenance: true },
+      select: {
+        room_id: true,
+        name: true,
+        building: true,
+        capacity: true,
+        isMaintenance: true,
+      },
     });
-    const roomMap = new Map(rooms.map(r => [r.room_id, r]));
+    const roomMap = new Map(rooms.map((r) => [r.room_id, r]));
 
-    const data = topGroups.map(g => {
+    const data = topGroups.map((g) => {
       const r = roomMap.get(g.room_id);
       return {
         room_id: g.room_id,
@@ -525,7 +567,7 @@ export class RegistrarController {
     @Query()
     q: {
       start?: string; // YYYY-MM-DD
-      end?: string;   // YYYY-MM-DD
+      end?: string; // YYYY-MM-DD
     },
   ) {
     const isDateStr = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -534,11 +576,13 @@ export class RegistrarController {
     const booking_date: Record<string, string> = {};
 
     if (q.start) {
-      if (!isDateStr(q.start)) throw new BadRequestException('start must be YYYY-MM-DD');
+      if (!isDateStr(q.start))
+        throw new BadRequestException('start must be YYYY-MM-DD');
       booking_date.gte = q.start;
     }
     if (q.end) {
-      if (!isDateStr(q.end)) throw new BadRequestException('end must be YYYY-MM-DD');
+      if (!isDateStr(q.end))
+        throw new BadRequestException('end must be YYYY-MM-DD');
       booking_date.lte = q.end;
     }
     if (Object.keys(booking_date).length) where.booking_date = booking_date;
@@ -551,7 +595,7 @@ export class RegistrarController {
 
     const data = grouped
       .sort((a, b) => a.booking_date.localeCompare(b.booking_date))
-      .map(g => ({
+      .map((g) => ({
         date: g.booking_date,
         totalBookings: g._count._all,
       }));
@@ -564,7 +608,7 @@ export class RegistrarController {
     @Body()
     body: {
       start: string; // YYYY-MM-DD
-      end: string;   // YYYY-MM-DD
+      end: string; // YYYY-MM-DD
       dryRun?: boolean;
       apply?: boolean; // optional body toggle
     },
@@ -572,21 +616,29 @@ export class RegistrarController {
     @Query('apply') applyParam?: string, // also support ?apply=true
   ) {
     const { start, end } = body || {};
-    const apply = (applyParam === 'true') || body?.apply === true;
+    const apply = applyParam === 'true' || body?.apply === true;
     const dryRun = !apply; // apply takes precedence over dryRun
 
     const isDateStr = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
     if (!isDateStr(start) || !isDateStr(end)) {
-      throw new BadRequestException('start and end are required in YYYY-MM-DD format');
+      throw new BadRequestException(
+        'start and end are required in YYYY-MM-DD format',
+      );
     }
     if (start > end) throw new BadRequestException('start must be <= end');
 
     // Load rooms (exclude rooms flagged as maintenance for placement)
     const rooms = await this.prisma.room.findMany({
-      select: { room_id: true, capacity: true, isMaintenance: true, name: true, building: true },
+      select: {
+        room_id: true,
+        capacity: true,
+        isMaintenance: true,
+        name: true,
+        building: true,
+      },
     });
-    const roomsUsable = rooms.filter(r => !r.isMaintenance);
-    const roomMap = new Map(rooms.map(r => [r.room_id, r]));
+    const roomsUsable = rooms.filter((r) => !r.isMaintenance);
+    const roomMap = new Map(rooms.map((r) => [r.room_id, r]));
 
     // Load bookings within date range (ignore CANCELLED)
     const bookings = await this.prisma.booking.findMany({
@@ -604,11 +656,16 @@ export class RegistrarController {
         attendees: true,
         status: true,
       },
-      orderBy: [{ booking_date: 'asc' }, { start_time: 'asc' }, { end_time: 'asc' }],
+      orderBy: [
+        { booking_date: 'asc' },
+        { start_time: 'asc' },
+        { end_time: 'asc' },
+      ],
     });
 
     // Group bookings by exact timeslot (date + start + end)
-    const keyFor = (b: any) => `${b.booking_date}|${b.start_time}|${b.end_time}`;
+    const keyFor = (b: any) =>
+      `${b.booking_date}|${b.start_time}|${b.end_time}`;
     const bySlot = new Map<string, typeof bookings>();
     for (const b of bookings) {
       const k = keyFor(b);
@@ -616,12 +673,19 @@ export class RegistrarController {
       bySlot.get(k)!.push(b);
     }
 
-    const proposedMoves: Array<{ bookingId: number; fromRoomId: number; toRoomId: number; reason: string }> = [];
+    const proposedMoves: Array<{
+      bookingId: number;
+      fromRoomId: number;
+      toRoomId: number;
+      reason: string;
+    }> = [];
 
     // For each slot, try to move under-utilized bookings to smaller suitable free rooms
     for (const [slotKey, slotBookings] of bySlot.entries()) {
-      const occupied = new Set(slotBookings.map(b => b.room_id));
-      const sorted = [...slotBookings].sort((a, b) => (a.attendees ?? 0) - (b.attendees ?? 0));
+      const occupied = new Set(slotBookings.map((b) => b.room_id));
+      const sorted = [...slotBookings].sort(
+        (a, b) => (a.attendees ?? 0) - (b.attendees ?? 0),
+      );
       const reserved = new Set<number>();
 
       for (const b of sorted) {
@@ -633,12 +697,13 @@ export class RegistrarController {
         if (!currentCap || attendees > currentCap) continue;
 
         const candidates = roomsUsable
-          .filter(r =>
-            r.room_id !== b.room_id &&
-            !occupied.has(r.room_id) &&
-            !reserved.has(r.room_id) &&
-            Number(r.capacity ?? 0) >= attendees &&
-            Number(r.capacity ?? 0) < currentCap
+          .filter(
+            (r) =>
+              r.room_id !== b.room_id &&
+              !occupied.has(r.room_id) &&
+              !reserved.has(r.room_id) &&
+              Number(r.capacity ?? 0) >= attendees &&
+              Number(r.capacity ?? 0) < currentCap,
           )
           .sort((r1, r2) => Number(r1.capacity) - Number(r2.capacity));
 
@@ -670,8 +735,8 @@ export class RegistrarController {
       req?.user?.userId != null
         ? String(req.user.userId)
         : req?.user?.id != null
-        ? String(req.user.id)
-        : null;
+          ? String(req.user.id)
+          : null;
 
     const applied = await this.prisma.$transaction(async (tx) => {
       const appliedMoves: typeof proposedMoves = [];
@@ -679,7 +744,14 @@ export class RegistrarController {
         // Reload booking to confirm and get timeslot
         const b = await tx.booking.findUnique({
           where: { booking_id: m.bookingId },
-          select: { booking_id: true, booking_date: true, start_time: true, end_time: true, room_id: true, attendees: true },
+          select: {
+            booking_id: true,
+            booking_date: true,
+            start_time: true,
+            end_time: true,
+            room_id: true,
+            attendees: true,
+          },
         });
         if (!b) continue;
 

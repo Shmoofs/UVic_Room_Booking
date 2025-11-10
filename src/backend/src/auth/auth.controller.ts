@@ -40,9 +40,8 @@ export class AuthController {
 
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) throw new UnauthorizedException('Invalid credentials');
-
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password: _omit, ...safe } = user;
-
     // Sign JWT and return with user
     const token = await this.auth.signToken({ id: safe.id, role: safe.role });
     return { user: safe, token };

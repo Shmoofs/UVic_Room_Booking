@@ -18,5 +18,3 @@ export class McpController {
     return this.mcp.execute(body);
   }
 }
-
-

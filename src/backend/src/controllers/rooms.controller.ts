@@ -21,7 +21,7 @@ export class RoomsController {
     });
 
     // 2. Extract first 3 chars from each name
-    const codes = rooms.map(room => room.name.substring(0, 3));
+    const codes = rooms.map((room) => room.name.substring(0, 3));
 
     // 3. Get unique codes and sort them
     const uniqueCodes = [...new Set(codes)];
@@ -50,13 +50,18 @@ export class RoomsController {
   ) {
     const page = Math.max(1, Number(pageQ ?? 1));
     const pageSizeRaw = Number(pageSizeQ ?? 10);
-    const pageSize = Math.min(Math.max(Number.isFinite(pageSizeRaw) ? pageSizeRaw : 10, 1), 100);
+    const pageSize = Math.min(
+      Math.max(Number.isFinite(pageSizeRaw) ? pageSizeRaw : 10, 1),
+      100,
+    );
 
     // validate numeric query params
     const min = minCapacity !== undefined ? Number(minCapacity) : undefined;
     const max = maxCapacity !== undefined ? Number(maxCapacity) : undefined;
-    if (minCapacity !== undefined && Number.isNaN(min)) throw new BadRequestException('minCapacity must be a number');
-    if (maxCapacity !== undefined && Number.isNaN(max)) throw new BadRequestException('maxCapacity must be a number');
+    if (minCapacity !== undefined && Number.isNaN(min))
+      throw new BadRequestException('minCapacity must be a number');
+    if (maxCapacity !== undefined && Number.isNaN(max))
+      throw new BadRequestException('maxCapacity must be a number');
 
     // Build prisma where clause preserving existing min/max capacity filtering logic
     const where: any = {};

@@ -12,7 +12,7 @@ export class AuthService {
   ) {}
 
   // Sign a JWT with { userId, role }
-  async signToken(user: { id: string | number; role: Role | string }) {
+  async signToken(user: { id: string | number; role: Role }) {
     return this.jwt.signAsync({ userId: user.id, role: user.role });
   }
 
@@ -34,6 +34,7 @@ export class AuthService {
     const ok = await bcrypt.compare(password, user.password);
     if (!ok) throw new UnauthorizedException('Invalid credentials');
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password: _omit, ...safe } = user;
     const token = await this.signToken({ id: safe.id, role: safe.role });
     return { user: safe, token };

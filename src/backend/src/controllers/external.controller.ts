@@ -1,4 +1,11 @@
-import { Body, Controller, HttpException, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpException,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApiKeyGuard } from '../auth/api-key.guard';
 
@@ -21,16 +28,23 @@ export class ExternalController {
 
   @Post('bookings')
   async createBooking(@Body() payload: ExternalCreateBookingDto) {
-    const { user_id, room_id, booking_date, start_time, end_time } = payload || ({} as ExternalCreateBookingDto);
+    const { user_id, room_id, booking_date, start_time, end_time } =
+      payload || ({} as ExternalCreateBookingDto);
 
     if (!room_id || !Number.isInteger(room_id)) {
       throw new HttpException('room_id required', HttpStatus.BAD_REQUEST);
     }
     if (!isDate(booking_date)) {
-      throw new HttpException('booking_date must be YYYY-MM-DD', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'booking_date must be YYYY-MM-DD',
+        HttpStatus.BAD_REQUEST,
+      );
     }
     if (!isTime(start_time) || !isTime(end_time)) {
-      throw new HttpException('start_time/end_time must be HH:mm', HttpStatus.BAD_REQUEST);
+      throw new HttpException(
+        'start_time/end_time must be HH:mm',
+        HttpStatus.BAD_REQUEST,
+      );
     }
     if (start_time >= end_time) {
       throw new HttpException('Invalid time range', HttpStatus.BAD_REQUEST);
@@ -41,7 +55,10 @@ export class ExternalController {
         where: {
           room_id,
           booking_date,
-          AND: [{ start_time: { lt: end_time } }, { end_time: { gt: start_time } }],
+          AND: [
+            { start_time: { lt: end_time } },
+            { end_time: { gt: start_time } },
+          ],
         },
       });
       if (conflict) {
@@ -66,9 +83,10 @@ export class ExternalController {
       return { data: [saved] };
     } catch (err: any) {
       if (err instanceof HttpException) throw err;
-      throw new HttpException('Internal error', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new HttpException(
+        'Internal error',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }
-
-

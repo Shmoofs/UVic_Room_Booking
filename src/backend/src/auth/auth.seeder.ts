@@ -18,10 +18,17 @@ export class AuthSeeder implements OnModuleInit {
         role: Role.ADMIN,
       },
       {
-        username: 'staff',
+        username: 'staff_1',
         password: 'staff123',
-        email: 'staff@uvic.ca',
-        name: 'Staff User',
+        email: 'staff1@uvic.ca',
+        name: 'Staff User 1',
+        role: Role.STAFF,
+      },
+      {
+        username: 'staff_2',
+        password: 'staff123',
+        email: 'staff2@uvic.ca',
+        name: 'Staff User 2',
         role: Role.STAFF,
       },
       {

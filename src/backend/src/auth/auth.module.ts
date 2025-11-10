@@ -13,6 +13,7 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.register({
       secret: process.env.JWT_SECRET ?? 'dev-secret',
       // cast to any so both numeric or string durations from env are allowed
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN || '1h') as any },
     }),
   ],
