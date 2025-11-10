@@ -7,7 +7,11 @@ Our [List of ADRs](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams
 
 ## Starting the Web App with Docker
 
+        1. In "src" run: docker-compose build
 
+        2. then run: docker-compose up
+
+        3. In a browser go to: http://localhost:3000/
 
 
 ## Starting the Web App without Docker
