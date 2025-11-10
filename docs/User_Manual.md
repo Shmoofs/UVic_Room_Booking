@@ -1,7 +1,5 @@
 # User Manual
 
-<br>
-
 ## System Architecture 
 
 Our [List of ADRs](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/tree/main/docs/Design%202%20-%20PRD?ref_type=heads) details the major design choices for this project such as our adoption of BetterAuth for authentication and Nest.js for our frontend. We suggest reviewing the [Design 1 PRD Files](https://gitlab.csc.uvic.ca/courses/2025091/SENG350_COSI/teams/group_4_proj/-/tree/main/docs/Design%201%20-%20PRD?ref_type=heads) to understand which systems we used for this project before diving into the code.
