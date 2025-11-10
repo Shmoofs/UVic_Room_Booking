@@ -7,7 +7,9 @@ import { RegistrarController } from './controllers/registrar.controller';
 import { RoomsController } from './controllers/rooms.controller';
 import { StaffController } from './controllers/staff.controller';
 import { BookingsController } from './controllers/bookings.controller';
+import { ExternalController } from './controllers/external.controller';
 import { PrismaService } from './prisma/prisma.service';
+import { McpModule } from './mcp/mcp.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -17,6 +19,7 @@ import { AppService } from './app.service';
     ConfigModule.forRoot({ isGlobal: true }),
     AuthModule,
     PrismaModule,
+    McpModule,
   ],
   controllers: [
     AppController,
@@ -25,6 +28,7 @@ import { AppService } from './app.service';
     RoomsController,
     StaffController,
     BookingsController,
+    ExternalController,
   ],
   providers: [AppService, PrismaService],
 })
