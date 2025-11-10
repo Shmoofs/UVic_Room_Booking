@@ -43,7 +43,7 @@ export default function Page() {
         {/* UVic Logo */}
         <div className="mx-auto mb-8 w-48">
           <Image
-            src="/uvic-crest.webp"
+            src="/uvic-crest.png"
             width={280}
             height={140}
             alt="Uvic Crest"
