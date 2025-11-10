@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "uvic-room-booking": {
+      "command": "npm",
+      "args": ["run", "mcp:server"],
+      "cwd": "/path/to/your/uvic-room-booking/src/backend",
+      "description": "UVic Room Booking System - Allows AI agents to check availability and book university rooms"
+    }
+  }
+}
