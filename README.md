@@ -1,3 +1,5 @@
+Note for TA and other Teams: All information on running and setting up this project can be found in the User Manual file (see below)
+
 # User Manual and Hand Over Documents
 The User Manual/Hand Over Documents for this project can be found in the Docs folder
 
