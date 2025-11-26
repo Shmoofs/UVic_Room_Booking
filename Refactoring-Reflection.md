@@ -1,0 +1,1 @@
+A 500 word or less reflection on how well the other team's project worked after you chose it, including a hypothetical mark you would assign to that team (not used in reality, of course). Submit this as "Refactoring-Reflection.md" in the forked repo.
